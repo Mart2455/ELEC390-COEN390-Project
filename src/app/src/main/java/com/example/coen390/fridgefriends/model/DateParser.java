@@ -35,8 +35,8 @@ public class DateParser {
                     int p1 = Integer.parseInt(parts[0]);
                     int p2 = Integer.parseInt(parts[1]);
                     int y = Integer.parseInt(parts[2]);
-                    int d = (p1 > 12) ? p1 : p2;
-                    int m = (p1 > 12) ? p2 : p1;
+                    int d = (p2 > 12) ? p2 : p1;
+                    int m = (p2 > 12) ? p1 : p2;
                     String mName = (m >= 1 && m <= 12) ? months[m - 1] : "Jun";
                     return String.format(Locale.US, "%s %d, %d", mName, d, y);
                 }

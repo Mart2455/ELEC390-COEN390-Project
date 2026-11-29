@@ -55,15 +55,15 @@ public class ReminderNotifier {
         return "Expiry date: " + DateParser.formatDisplayDate(expiryDate);
     }
 
-    //shows the reminder notif for one food item
-    public void showReminder(GroceryItem item, int index, ReminderConfig.ReminderType type, int daysLeft) {
+    //shows the reminder notif for one food item, returns false if notifs are not allowed
+    public boolean showReminder(GroceryItem item, int index, ReminderConfig.ReminderType type, int daysLeft) {
         //for android 13+ it does nothing if the user did not allow notifications
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED)
-            return;
+            return false;
 
-        //one id per food item, so the "tomorrow" notif replaces the "in X days" one
+        //each food has its own notif, a new reminder for the same food replaces the old one
         int notifId = ("reminder_" + item.getName()).hashCode();
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
@@ -74,6 +74,7 @@ public class ReminderNotifier {
                 .setAutoCancel(true);
 
         NotificationManagerCompat.from(context).notify(notifId, builder.build());
+        return true;
     }
 
     //opens the food item screen when the notif is tapped and sends the same info the grocery list sends when you tap an item to edit it

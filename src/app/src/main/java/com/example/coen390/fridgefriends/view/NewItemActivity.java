@@ -197,6 +197,17 @@ public class NewItemActivity extends AppCompatActivity {
         String memo = getIntent().getStringExtra(EXTRA_ITEM_MEMO);
         String deviceId = getIntent().getStringExtra(EXTRA_ITEM_DEVICE_ID);
 
+        //check that itemIndex is still the right position for this item (the list may have changed after a reminder)
+        if (isEditMode && name != null) {
+            itemIndex = findItemIndex(name, itemIndex);
+            //the item was deleted, nothing to open
+            if (itemIndex == -1) {
+                Toast.makeText(this, "This item is no longer in your fridge", Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
+        }
+
         if (name != null && !name.isEmpty()) {
             etNewItemName.setText(name);
         }
@@ -359,6 +370,25 @@ public class NewItemActivity extends AppCompatActivity {
                     tvNewItemExpiry.setText(DateParser.formatDisplayDate(currentExpiryDate));
                 }, year, month, day);
         datePickerDialog.show();
+    }
+
+    //gives the position of the item in the saved list, looks for it by name if the position changed
+    private int findItemIndex(String name, int index) {
+        SharedPreferences prefs = getSharedPreferences("GroceryPrefs", MODE_PRIVATE);
+        try {
+            JSONArray array = new JSONArray(prefs.getString("grocery_list", "[]"));
+            //item still at the same position
+            if (index >= 0 && index < array.length() && name.equals(array.getJSONObject(index).optString("name")))
+                return index;
+            //if the item moved, find by name
+            for (int i = 0; i < array.length(); i++) {
+                if (name.equals(array.getJSONObject(i).optString("name")))
+                    return i;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return -1;
     }
 
     private void deleteItemAndFinish() {
