@@ -248,6 +248,24 @@ public class MonitoringUiTest {
     }
 
     @Test
+    public void humidityScenariosUpdateMoistureTracker() {
+        try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
+            for (HumidityScenarios.Scenario profile : HumidityScenarios.Scenario.values()) {
+                for (int seconds = 0; seconds <= profile.endSeconds();
+                        seconds += HumidityScenarios.INTERVAL_SECONDS) {
+                    double humidity = profile.humidityAt(seconds);
+                    success(humidity, 120);
+                    boolean missing = Double.isNaN(humidity);
+                    onView(withId(R.id.tvSensorValue)).check(matches(withText(
+                            missing ? "Reading unavailable" : humidity + " %")));
+                    onView(withId(R.id.tvStatusLabel)).check(matches(withText(
+                            missing ? "Sensor reading unavailable" : "Connected")));
+                }
+            }
+        }
+    }
+
+    @Test
     public void missingSensorReadingWarnsOnlyForSelectedMeasurement() {
         try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
             success(Double.NaN, 120);
