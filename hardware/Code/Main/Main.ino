@@ -5,6 +5,10 @@
 #include <Adafruit_CCS811.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <WiFiProv.h>
+#include <ESPmDNS.h>
+#include <Preferences.h>
+#include <esp_random.h>
 
 // ==============================
 // PIN CONFIGURATION
@@ -42,11 +46,10 @@ bool ccsConnected = false;
 // WIFI CONFIGURATION
 // ==============================
 
-//  NEED TO CHANGE THIS LATER ON
-// PROBLEM IS THAT ITS NOT REALLY USEFUL 
-const char* ssid = "iPhone";
-const char* password = "23456788";
-
+constexpr int WIFI_RESET_PIN = 0; // BOOT button on the ESP32 development board
+char deviceName[24];
+char setupCode[17];
+Preferences pairing;
 WebServer server(80);
 
 // ==============================
@@ -120,41 +123,106 @@ void handleSensors() {
 // WIFI CONNECTION
 // ==============================
 
-void connectToWiFi() 
-{
+void startWiFi() {
+  const uint64_t mac = ESP.getEfuseMac();
+  snprintf(deviceName, sizeof(deviceName), "PROV_FF_%04X%08lX",
+           static_cast<unsigned>(mac >> 32), static_cast<unsigned long>(mac & 0xFFFFFFFF));
 
-  Serial.println("\nConnecting to the hotspot...");
-
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-
-  unsigned long startTime = millis();
-
-  // Wait up to 20 seconds
-  while (WiFi.status() != WL_CONNECTED &&
-         millis() - startTime < 20000) 
-  {
-    delay(500);
-    Serial.print(".");
+  if (!pairing.begin("fridge-pairing")) {
+    Serial.println("Could not open pairing storage.");
+    return;
+  }
+  if (!WiFi.mode(WIFI_STA)) {
+    Serial.println("Could not start Wi-Fi.");
+    return;
+  }
+  String savedCode = pairing.getString("setup-code", "");
+  if (savedCode.length() != sizeof(setupCode) - 1) {
+    snprintf(setupCode, sizeof(setupCode), "%08lX%08lX",
+             static_cast<unsigned long>(esp_random()), static_cast<unsigned long>(esp_random()));
+    if (pairing.putString("setup-code", setupCode) == 0) {
+      Serial.println("Could not save the board setup code.");
+      return;
+    }
+  } else {
+    savedCode.toCharArray(setupCode, sizeof(setupCode));
   }
 
-  Serial.println();
+  WiFi.onEvent([](arduino_event_t *event) {
+    switch (event->event_id) {
+      case ARDUINO_EVENT_PROV_START:
+        WiFi.setAutoReconnect(false);
+        Serial.printf("Bluetooth name: %s\nSetup code: %s\n", deviceName, setupCode);
+        break;
+      case ARDUINO_EVENT_PROV_CRED_FAIL:
+        Serial.println("Wi-Fi setup failed. If retrying fails, hold BOOT to reset Wi-Fi.");
+        break;
+      case ARDUINO_EVENT_PROV_END:
+        WiFi.setAutoReconnect(true);
+        break;
+      default:
+        break;
+    }
+  });
 
-  if (WiFi.status() == WL_CONNECTED) 
-  {
+  bool resetRequested = pairing.getBool("reset-wifi", false);
+  WiFiProv.beginProvision(NETWORK_PROV_SCHEME_BLE, NETWORK_PROV_SCHEME_HANDLER_FREE_BLE,
+                         NETWORK_PROV_SECURITY_1, setupCode, deviceName, nullptr, nullptr,
+                         resetRequested);
+  if (resetRequested) {
+    pairing.remove("reset-wifi");
+  }
+}
 
-    Serial.println("Wi-Fi connected!");
+void serviceWiFi() {
+  static bool buttonDown = false;
+  static unsigned long pressedAt = 0;
+  if (digitalRead(WIFI_RESET_PIN) == LOW) {
+    if (!buttonDown) {
+      buttonDown = true;
+      pressedAt = millis();
+    } else if (millis() - pressedAt >= 5000 && pairing.putBool("reset-wifi", true) > 0) {
+      Serial.println("Restarting in Wi-Fi setup mode. Release BOOT.");
+      while (digitalRead(WIFI_RESET_PIN) == LOW) {
+        delay(20);
+      }
+      ESP.restart();
+    }
+  } else {
+    buttonDown = false;
+  }
 
+  static IPAddress advertisedIp;
+  static bool serverRunning = false;
+  if (WiFi.status() != WL_CONNECTED || WiFi.localIP() == IPAddress()) {
+    if (serverRunning) {
+      MDNS.end();
+      server.stop();
+      serverRunning = false;
+    }
+    return;
+  }
+
+  IPAddress ip = WiFi.localIP();
+  if (!serverRunning || ip != advertisedIp) {
+    if (serverRunning) {
+      MDNS.end();
+      server.stop();
+    }
+    server.begin();
+    String host = "fridgefriends-" + String(deviceName + 8);
+    if (MDNS.begin(host)) {
+      MDNS.setInstanceName(deviceName);
+      MDNS.addService("fridgefriends", "tcp", 80);
+    } else {
+      Serial.println("Could not start local network discovery.");
+    }
+    advertisedIp = ip;
+    serverRunning = true;
     Serial.print("ESP32 IP: ");
-    Serial.println(WiFi.localIP()); // prints the ip
-
-  } 
-  else 
-  {
-    Serial.println("ERROR: Wi-Fi connection failed!");
-    Serial.print("Wi-Fi status: ");
-    Serial.println(WiFi.status());
+    Serial.println(ip);
   }
+  server.handleClient();
 }
 
 // ==============================
@@ -239,16 +307,10 @@ void setup()
 
   
   
-  connectToWiFi();
-
-  // ------------------------------
-  // START HTTP SERVER
-  // ------------------------------
-
+  pinMode(WIFI_RESET_PIN, INPUT_PULLUP);
   server.on("/sensors", HTTP_GET, handleSensors);
-  server.begin();
+  startWiFi();
 
-  Serial.println("HTTP server started!");
   Serial.println("\nSetup complete!");
   // Was used to send the data between ESP and Application 
 }
@@ -260,20 +322,7 @@ void setup()
 void loop() 
 {
 
-  // Handle incoming HTTP requests
-  server.handleClient();
-
-  // Retry Wi-Fi connection if disconnected
-  static unsigned long lastWiFiRetry = 0;
-
-  if (WiFi.status() != WL_CONNECTED &&
-      millis() - lastWiFiRetry >= 10000) 
-  {
-
-    lastWiFiRetry = millis();
-    Serial.println("Wi-Fi disconnected. Reconnecting...");
-    WiFi.reconnect();
-  }
+  serviceWiFi();
 
   // Read sensors every 2 seconds
   static unsigned long lastReading = 0;

@@ -176,16 +176,16 @@ public class UserGuideActivity extends AppCompatActivity {
                 "Device Setup & Hardware Pairing",
                 "Setup & FAQ",
                 R.drawable.fresh_icon,
-                "Connecting new hardware sensor modules to your Fridge Friends application:",
+                "Connect a device to Wi-Fi and choose what to track.",
                 Arrays.asList(
-                        "1. Power on your ESP32 sensor module and connect it to your local network.",
-                        "2. Go to Settings -> Connected Devices or tap the '+' button on the Main Dashboard.",
-                        "3. Select a slot (Device 1, Device 2, or Device 3).",
-                        "4. Choose a custom icon (Produce, Meat, Cheese, Fresh, etc.).",
-                        "5. Enable active tracking sensors (Moisture, Freshness, Fermentation).",
-                        "6. Save settings to start receiving live sensor streams!"
+                        "1. Power on your device and tap + on the main fridge screen.",
+                        "2. Tap Find nearby devices, allow the requested permissions, and select your device.",
+                        "3. Tap Scan setup QR code to scan the device label, or enter the setup code by hand.",
+                        "4. Enter the name and password of a 2.4 GHz Wi-Fi network, then tap Connect device to Wi-Fi.",
+                        "5. After the device connects, choose a tracking slot and select what to track. Pick an icon and save.",
+                        "If you already paired the device, tap Continue with paired device to open tracking setup."
                 ),
-                "Make sure your mobile phone and ESP32 module are connected to the same WiFi network."
+                "Keep your phone on the same local network as the device to see live readings. To set up Wi-Fi again, use Settings → Connected Devices → Set up device Wi-Fi."
         ));
 
         // 7. Frequently Asked Questions
@@ -198,9 +198,9 @@ public class UserGuideActivity extends AppCompatActivity {
                         "Q: Why does temperature display '--°C'?\nA: Make sure at least one device is added in Connected Devices and your sensor is powered on.",
                         "Q: How do I clear cached app data?\nA: Go to Settings -> Data and Storage -> Clear Cache.",
                         "Q: Can I change an item's expiration date manually?\nA: Yes, tap on any item in your Grocery Inventory to edit details, quantity, or dates.",
-                        "Q: How many devices can I connect?\nA: Fridge Friends currently supports up to 3 active hardware sensor modules simultaneously."
+                        "Q: How many devices can I connect?\nA: Fridge Friends reads from one paired device at a time and supports up to three tracking slots."
                 ),
-                "If sensor readings stop updating, restart your ESP32 module or re-check WiFi network settings."
+                "If readings stop updating, check that the device is powered on and that your phone is on the same local network."
         ));
     }
 
@@ -294,7 +294,7 @@ public class UserGuideActivity extends AppCompatActivity {
 
         if (btnAddDevice != null) {
             btnAddDevice.setOnClickListener(v -> {
-                startActivity(new Intent(this, AddDeviceActivity.class));
+                startActivity(Esp32SetupActivity.forAddingDevice(this));
                 finish();
             });
         }

@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.example.coen390.fridgefriends.view.MainActivity;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
 
 import org.junit.After;
 import org.junit.Before;
@@ -16,6 +17,7 @@ import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -25,10 +27,13 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 public class MultiDeviceConfigurationUiTest {
 
     private Context context;
+    private String previousBoard;
 
     @Before
     public void setUp() {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        previousBoard = Esp32Discovery.selectedDevice(context);
+        Esp32Discovery.selectDevice(context, "PROV_FF_001122334455");
         SharedPreferences prefs = context.getSharedPreferences("DevicePrefs", Context.MODE_PRIVATE);
         // Pre-Condition: User is on the Main fridge menu with Device 1 added.
         prefs.edit().clear()
@@ -39,6 +44,7 @@ public class MultiDeviceConfigurationUiTest {
 
     @After
     public void tearDown() {
+        Esp32Discovery.selectDevice(context, previousBoard);
         SharedPreferences prefs = context.getSharedPreferences("DevicePrefs", Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
     }
@@ -47,9 +53,9 @@ public class MultiDeviceConfigurationUiTest {
     public void testAddSecondDevice() {
         // Test Case 4.1
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
-            // Steps: 1. Click on the '+' button and select 'Add device'.
+            // Open Wi-Fi setup and continue with the already paired ESP32.
             onView(withId(R.id.btnPlus)).perform(click());
-            onView(withId(R.id.btnAddDevice)).perform(click());
+            onView(withId(R.id.esp32UseSaved)).perform(scrollTo(), click());
 
             // 2. Click on 'Device 2'.
             onView(withId(R.id.btnDevice2)).perform(click());

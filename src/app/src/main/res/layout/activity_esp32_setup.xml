@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/esp32SetupRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F7F5F0"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/esp32Back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/esp32_setup_back"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/back_btn"
+                app:tint="@color/dark_charcoal" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/quicksand"
+                android:text="@string/esp32_setup_title"
+                android:textColor="@color/dark_charcoal"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_dialog_rounded"
+            android:backgroundTint="@color/white"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/quicksand"
+                android:text="@string/esp32_instructions"
+                android:textColor="@color/dark_charcoal"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/esp32Find"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:background="@drawable/bg_pill_light"
+                app:backgroundTint="@null"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:text="@string/esp32_find" />
+
+            <TextView
+                android:id="@+id/esp32Status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal" />
+
+            <EditText
+                android:id="@+id/esp32Code"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal"
+                android:textColorHint="@color/medium_grey"
+                android:hint="@string/esp32_code"
+                android:inputType="textPassword"
+                android:importantForAutofill="no"
+                android:saveEnabled="false" />
+
+            <Button
+                android:id="@+id/esp32ScanCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:background="@drawable/bg_pill_light"
+                app:backgroundTint="@null"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:layout_marginVertical="8dp"
+                android:text="@string/esp32_scan_code" />
+
+            <EditText
+                android:id="@+id/esp32Ssid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal"
+                android:textColorHint="@color/medium_grey"
+                android:hint="@string/esp32_ssid"
+                android:inputType="textNoSuggestions" />
+
+            <EditText
+                android:id="@+id/esp32Password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:fontFamily="@font/quicksand"
+                android:textColor="@color/dark_charcoal"
+                android:textColorHint="@color/medium_grey"
+                android:hint="@string/esp32_password"
+                android:inputType="textPassword"
+                android:importantForAutofill="no"
+                android:saveEnabled="false" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/esp32Connect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="@drawable/bg_pill_button"
+            app:backgroundTint="@color/dark_green"
+            android:fontFamily="@font/quicksand"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:enabled="false"
+            android:text="@string/esp32_connect" />
+
+        <TextView
+            android:id="@+id/esp32PairedDivider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp"
+            android:fontFamily="@font/quicksand"
+            android:gravity="center"
+            android:text="@string/esp32_setup_or"
+            android:textColor="@color/dark_charcoal"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/esp32UseSaved"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="@drawable/bg_pill_light"
+            app:backgroundTint="@null"
+            android:fontFamily="@font/quicksand"
+            android:textColor="@color/dark_charcoal"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            android:text="@string/esp32_use_saved" />
+    </LinearLayout>
+</ScrollView>

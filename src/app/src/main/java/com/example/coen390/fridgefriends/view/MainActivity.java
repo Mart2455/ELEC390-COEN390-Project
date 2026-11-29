@@ -2,9 +2,7 @@ package com.example.coen390.fridgefriends.view;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageButton;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -30,8 +28,6 @@ import android.graphics.Color;
 import com.example.coen390.fridgefriends.SensorMonitoringService;
 import com.example.coen390.fridgefriends.MonitoringState;
 import com.example.coen390.fridgefriends.R;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -91,10 +87,6 @@ public class MainActivity extends AppCompatActivity {
         super.onStop();
     }
 
-    private ImageButton btnPlus;
-    private RelativeLayout overlayAddMenu;
-    private Button btnAddDevice;
-    private ImageButton btnOverlayClose;
 
     //popup asking the user to allow notifs (Android 13+)
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
@@ -178,34 +170,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // Link UI Elements
-        btnPlus = findViewById(R.id.btnPlus);
-        overlayAddMenu = findViewById(R.id.overlayAddMenu);
-        btnAddDevice = findViewById(R.id.btnAddDevice);
-        btnOverlayClose = findViewById(R.id.btnOverlayClose);
-
-        // Click on '+' to show the dark overlay menu
-        btnPlus.setOnClickListener(v -> {
-            overlayAddMenu.setVisibility(View.VISIBLE);
-
-            // Load the animation and apply it to the white button
-            Animation scaleUp = AnimationUtils.loadAnimation(MainActivity.this, R.anim.scale_up);
-            btnAddDevice.startAnimation(scaleUp);
-        });
-
-        // 'Add device'
-        btnAddDevice.setOnClickListener(v -> {
-            overlayAddMenu.setVisibility(View.GONE);
-
-            // Navigate to the AddDeviceActivity
-            android.content.Intent intent = new android.content.Intent(MainActivity.this, AddDeviceActivity.class);
-            startActivity(intent);
-        });
-
-        // Close the overlay if the user clicks the 'X'
-        btnOverlayClose.setOnClickListener(v -> overlayAddMenu.setVisibility(View.GONE));
-
-        // Close the overlay if the user clicks anywhere in the empty dark space
-        overlayAddMenu.setOnClickListener(v -> overlayAddMenu.setVisibility(View.GONE));
+        findViewById(R.id.btnPlus).setOnClickListener(v ->
+                startActivity(Esp32SetupActivity.forAddingDevice(this)));
 
         ImageButton navCart = findViewById(R.id.navCart);
         ImageButton navFridge = findViewById(R.id.navFridge);

@@ -46,7 +46,7 @@ public class SensorMonitoringService extends Service
             if (!monitoring)
                 return;
 
-            ESP32Receiver.receiveData(success -> {
+            ESP32Receiver.receiveData(getApplicationContext(), success -> {
 
                 if (success) {
                     Log.d("SensorMonitoring",

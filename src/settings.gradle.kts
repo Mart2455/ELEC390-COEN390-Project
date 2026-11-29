@@ -19,9 +19,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") {
+            content {
+                includeGroup("com.github.espressif")
+                includeGroup("com.github.yuriy-budiyev")
+            }
+        }
     }
 }
 
 rootProject.name = "Fridge Friends"
 include(":app")
- 
