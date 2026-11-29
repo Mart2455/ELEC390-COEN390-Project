@@ -6,4 +6,7 @@
     <string name="available_devices">Available devices</string>
     <string name="device_2">Device 2</string>
     <string name="device_3">Device 3</string>
+    <string name="storage_estimate_unavailable">Estimate unavailable</string>
+    <string name="storage_estimate_days">Fridge estimate (≤4 °C): %1$d days</string>
+    <string name="storage_estimate_range">Fridge estimate (≤4 °C): %1$d–%2$d days</string>
 </resources>

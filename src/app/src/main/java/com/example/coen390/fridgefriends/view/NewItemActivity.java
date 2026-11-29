@@ -28,6 +28,7 @@ import com.example.coen390.fridgefriends.controller.DatabaseHelper;
 import com.example.coen390.fridgefriends.model.DateParser;
 import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.model.ProductImageResolver;
+import com.example.coen390.fridgefriends.model.StorageEstimate;
 
 import org.json.JSONArray;
 
@@ -35,6 +36,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -156,7 +158,12 @@ public class NewItemActivity extends AppCompatActivity {
         }
 
         // Setup Category Spinner
-        String[] categories = {"Condiments & Sauces", "Dairy & Refrigerated", "Produce", "Meat & Seafood", "Bakery & Bread", "Beverages", "Snacks & Candy", "Pantry", "Other"};
+        List<String> categories = new ArrayList<>(Arrays.asList(
+                "Condiments & Sauces", "Dairy & Refrigerated", "Produce", "Meat & Seafood",
+                "Bakery & Bread", "Beverages", "Snacks & Candy", "Pantry", "Other"));
+        for (StorageEstimate estimate : StorageEstimate.values()) {
+            categories.add(estimate.getCategory());
+        }
         ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(this, R.layout.spinner_item_right, categories);
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spNewItemType.setAdapter(spinnerAdapter);
@@ -210,8 +217,8 @@ public class NewItemActivity extends AppCompatActivity {
         }
 
         if (category != null) {
-            for (int i = 0; i < categories.length; i++) {
-                if (categories[i].equalsIgnoreCase(category)) {
+            for (int i = 0; i < categories.size(); i++) {
+                if (categories.get(i).equalsIgnoreCase(category)) {
                     spNewItemType.setSelection(i);
                     break;
                 }
