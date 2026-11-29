@@ -9,4 +9,7 @@
     <string name="storage_estimate_unavailable">Estimate unavailable</string>
     <string name="storage_estimate_days">Fridge estimate (≤4 °C): %1$d days</string>
     <string name="storage_estimate_range">Fridge estimate (≤4 °C): %1$d–%2$d days</string>
+    <string name="food_status_normal">Normal</string>
+    <string name="food_status_check">Check Food</string>
+    <string name="food_status_unavailable">Reading unavailable</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.coen390.fridgefriends;
 
 import android.os.Looper;
+import android.os.SystemClock;
 import com.example.coen390.fridgefriends.network.ESP32Receiver;
 import java.util.HashSet;
 import java.util.Set;
@@ -17,6 +18,7 @@ public final class MonitoringState
         public final int tvoc, eco2, mq3Raw;
 
         public final double temperature;
+        public final long receivedAtElapsedMs;
 
         private Snapshot(boolean attempted, boolean connected, boolean hasReadings,  double humidity, int tvoc, int eco2, int mq3Raw, double temperature)
         {
@@ -28,6 +30,7 @@ public final class MonitoringState
             this.eco2 = eco2;
             this.mq3Raw = mq3Raw;
             this.temperature = temperature;
+            this.receivedAtElapsedMs = connected && hasReadings ? SystemClock.elapsedRealtime() : -1;
         }
     }
 

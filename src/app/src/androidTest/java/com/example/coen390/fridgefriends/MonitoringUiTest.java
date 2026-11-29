@@ -8,6 +8,8 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.coen390.fridgefriends.controller.DatabaseHelper;
+import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.network.ESP32Receiver;
 import com.example.coen390.fridgefriends.view.DeviceTrackerActivity;
 import com.example.coen390.fridgefriends.view.MainActivity;
@@ -24,6 +26,7 @@ import java.util.Set;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
+import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.*;
 
 /** Tests inject completed requests: no ESP32 or network connection is needed. */
@@ -54,7 +57,7 @@ public class MonitoringUiTest {
         savedPreferences = prefs.getAll();
         // Prevent MainActivity from starting real HTTP polling during UI tests.
         assertTrue(prefs.edit().clear().commit());
-        for (String name : new String[]{"humidity", "tvoc", "eco2", "mq3Raw"})
+        for (String name : new String[]{"humidity", "tvoc", "eco2", "mq3Raw", "temperature"})
         {
             Field field = ESP32Receiver.class.getDeclaredField(name);
             field.setAccessible(true);
@@ -112,8 +115,8 @@ public class MonitoringUiTest {
         onMain(() -> {
             try
             {
-                String[] names = {"humidity", "tvoc", "eco2", "mq3Raw"};
-                Object[] values = {humidity, tvoc, 800, 1500};
+                String[] names = {"humidity", "tvoc", "eco2", "mq3Raw", "temperature"};
+                Object[] values = {humidity, tvoc, 800, 1500, 3.0};
 
                 for (int i = 0; i < names.length; i++)
                 {
@@ -263,6 +266,49 @@ public class MonitoringUiTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void foodStatusTracksChangesAndDoesNotReuseReadingsForAnotherDevice() {
+        DatabaseHelper database = DatabaseHelper.getInstance(context);
+        long first = database.insertGroceryItem(new GroceryItem("UI-4 first item", true,
+                "", "", "Other", 1, "pcs", "", "Device 1"));
+        long second = database.insertGroceryItem(new GroceryItem("UI-4 second item", true,
+                "", "", "Other", 1, "pcs", "", "Device 2"));
+        try {
+            assertTrue(first > 0);
+            assertTrue(second > 0);
+            try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
+                assertFoodStatus("UI-4 first item", "Reading unavailable");
+                success(65.0, 120);
+                assertFoodStatus("UI-4 first item", "Normal");
+                success(65.0, 1100);
+                assertFoodStatus("UI-4 first item", "Check Food");
+                success(65.0, -1);
+                assertFoodStatus("UI-4 first item", "Reading unavailable");
+                success(65.0, 120);
+                onMain(() -> MonitoringState.publish(false));
+                assertFoodStatus("UI-4 first item", "Reading unavailable");
+                success(65.0, 120);
+                assertFoodStatus("UI-4 first item", "Normal");
+            }
+            Intent secondTracker = new Intent(context, DeviceTrackerActivity.class)
+                    .putExtra("device_name", "Device 2")
+                    .putExtra("track_moisture", true);
+            try (ActivityScenario<DeviceTrackerActivity> scenario = ActivityScenario.launch(secondTracker)) {
+                assertFoodStatus("UI-4 second item", "Reading unavailable");
+                success(65.0, 1100);
+                assertFoodStatus("UI-4 second item", "Reading unavailable");
+            }
+        } finally {
+            database.deleteGroceryItem(first);
+            database.deleteGroceryItem(second);
+        }
+    }
+
+    private void assertFoodStatus(String item, String status) {
+        onView(allOf(withId(R.id.tvTrackedItemFoodStatus), hasSibling(withText(item))))
+                .check(matches(withText(status)));
     }
 
     @Test

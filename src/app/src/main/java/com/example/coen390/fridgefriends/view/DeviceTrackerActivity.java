@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,8 +29,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.coen390.fridgefriends.MonitoringState;
 import com.example.coen390.fridgefriends.R;
+import com.example.coen390.fridgefriends.alert.AlertConfig;
 import com.example.coen390.fridgefriends.controller.DatabaseHelper;
 import com.example.coen390.fridgefriends.model.DateParser;
+import com.example.coen390.fridgefriends.model.FoodStatus;
 import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.model.ProductImageResolver;
 import com.example.coen390.fridgefriends.model.StorageEstimate;
@@ -56,6 +59,10 @@ public class DeviceTrackerActivity extends AppCompatActivity {
 
     private boolean mConnectionLost = false;
     private boolean mHasReadings = false;
+    private static final Object FOOD_STATUS_UPDATE = new Object();
+    private MonitoringState.Snapshot mFoodReadings;
+    private final Handler mFoodStatusHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mRefreshFoodStatus = this::refreshFoodStatus;
     private final MonitoringState.Listener mMonitoringListener = this::updateReadings;
 
     @Override
@@ -67,6 +74,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         MonitoringState.removeObserver(mMonitoringListener);
+        mFoodStatusHandler.removeCallbacks(mRefreshFoodStatus);
         super.onStop();
     }
 
@@ -78,6 +86,13 @@ public class DeviceTrackerActivity extends AppCompatActivity {
 
     // Real-time sensor readings update
     private void updateReadings(MonitoringState.Snapshot state) {
+        mFoodReadings = state;
+        mFoodStatusHandler.removeCallbacks(mRefreshFoodStatus);
+        refreshFoodStatus();
+        long remaining = foodReadingTimeRemaining();
+        if (remaining > 0) {
+            mFoodStatusHandler.postDelayed(mRefreshFoodStatus, remaining);
+        }
         TextView textTemperatureView = findViewById(R.id.tvTempIcon);
         if (!state.hasReadings) {
             textTemperatureView.setText("--°C");
@@ -449,6 +464,21 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         }).start();
     }
 
+    private long foodReadingTimeRemaining() {
+        if (mFoodReadings == null || mFoodReadings.receivedAtElapsedMs < 0) {
+            return 0;
+        }
+        return AlertConfig.MAX_READING_AGE_MS
+                - (SystemClock.elapsedRealtime() - mFoodReadings.receivedAtElapsedMs);
+    }
+
+    private void refreshFoodStatus() {
+        if (mTrackedItemsAdapter != null) {
+            mTrackedItemsAdapter.notifyItemRangeChanged(
+                    0, mTrackedItemsAdapter.getItemCount(), FOOD_STATUS_UPDATE);
+        }
+    }
+
     // --- STAT CARD HOLDER CLASS ---
     static class StatCardHolder {
         String type;
@@ -479,6 +509,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             GroceryItem item = items.get(position);
+            bindFoodStatus(holder, item);
             holder.tvName.setText(item.getName());
             holder.tvQuantity.setText(item.getQuantity() + " " + (item.getUnit() == null ? "pcs" : item.getUnit()));
 
@@ -508,12 +539,43 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         }
 
         @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position,
+                                     @NonNull List<Object> payloads) {
+            if (payloads.contains(FOOD_STATUS_UPDATE)) {
+                bindFoodStatus(holder, items.get(position));
+            } else {
+                super.onBindViewHolder(holder, position, payloads);
+            }
+        }
+
+        private void bindFoodStatus(ViewHolder holder, GroceryItem item) {
+            FoodStatus status = FoodStatus.evaluate(mDeviceName, item.getDeviceId(),
+                    foodReadingTimeRemaining() > 0,
+                    mFoodReadings == null ? Double.NaN : mFoodReadings.temperature,
+                    mFoodReadings == null ? -1 : mFoodReadings.tvoc,
+                    DateParser.getDaysUntilExpiry(item.getExpiryDate()));
+            switch (status) {
+                case NORMAL:
+                    holder.tvFoodStatus.setText(R.string.food_status_normal);
+                    holder.tvFoodStatus.setTextColor(getColor(R.color.food_status_normal));
+                    break;
+                case CHECK_FOOD:
+                    holder.tvFoodStatus.setText(R.string.food_status_check);
+                    holder.tvFoodStatus.setTextColor(getColor(R.color.food_status_check));
+                    break;
+                default:
+                    holder.tvFoodStatus.setText(R.string.food_status_unavailable);
+                    holder.tvFoodStatus.setTextColor(getColor(R.color.medium_grey));
+            }
+        }
+
+        @Override
         public int getItemCount() {
             return items.size();
         }
 
         class ViewHolder extends RecyclerView.ViewHolder {
-            TextView tvName, tvQuantity, tvExpiry, tvEstimate;
+            TextView tvName, tvQuantity, tvExpiry, tvEstimate, tvFoodStatus;
             ImageView imgPhoto;
 
             ViewHolder(View itemView) {
@@ -522,6 +584,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
                 tvQuantity = itemView.findViewById(R.id.tvTrackedItemQuantity);
                 tvExpiry = itemView.findViewById(R.id.tvTrackedItemExpiry);
                 tvEstimate = itemView.findViewById(R.id.tvTrackedItemStorageEstimate);
+                tvFoodStatus = itemView.findViewById(R.id.tvTrackedItemFoodStatus);
                 imgPhoto = itemView.findViewById(R.id.imgTrackedItemPhoto);
             }
         }

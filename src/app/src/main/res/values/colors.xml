@@ -12,4 +12,6 @@
     <color name="zxing_viewfinder_laser">#FFFFFFFF</color>
     <color name="zxing_possible_result_points">#00000000</color>
     <color name="zxing_result_point_color">#00000000</color>
+    <color name="food_status_normal">#35622E</color>
+    <color name="food_status_check">#9A3412</color>
 </resources>
