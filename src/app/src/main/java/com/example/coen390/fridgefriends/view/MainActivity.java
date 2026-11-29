@@ -120,7 +120,6 @@ public class MainActivity extends AppCompatActivity {
         nextCheck.set(Calendar.MINUTE, 0);
         nextCheck.set(Calendar.SECOND, 0);
         //if 9am already passed today, the check happens tmr
-        //not sure if im gonna keep this like that. might add a check everytime the user opens the app
         if (nextCheck.before(now))
             nextCheck.add(Calendar.DAY_OF_MONTH, 1);
         long waitTime = nextCheck.getTimeInMillis() - now.getTimeInMillis();
