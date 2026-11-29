@@ -32,6 +32,7 @@ import com.example.coen390.fridgefriends.controller.DatabaseHelper;
 import com.example.coen390.fridgefriends.model.DateParser;
 import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.model.ProductImageResolver;
+import com.example.coen390.fridgefriends.model.StorageEstimate;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -489,6 +490,16 @@ public class DeviceTrackerActivity extends AppCompatActivity {
                 holder.tvExpiry.setVisibility(View.VISIBLE);
             }
 
+            StorageEstimate estimate = StorageEstimate.forCategory(item.getCategory());
+            if (estimate == null) {
+                holder.tvEstimate.setText(R.string.storage_estimate_unavailable);
+            } else if (estimate.getMinDays() == estimate.getMaxDays()) {
+                holder.tvEstimate.setText(getString(R.string.storage_estimate_days, estimate.getMaxDays()));
+            } else {
+                holder.tvEstimate.setText(getString(R.string.storage_estimate_range,
+                        estimate.getMinDays(), estimate.getMaxDays()));
+            }
+
             String imageUrl = item.getImageUrl();
             if (imageUrl == null || imageUrl.trim().isEmpty()) {
                 imageUrl = ProductImageResolver.resolveImageUrl(item.getName(), item.getCategory());
@@ -502,7 +513,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         }
 
         class ViewHolder extends RecyclerView.ViewHolder {
-            TextView tvName, tvQuantity, tvExpiry;
+            TextView tvName, tvQuantity, tvExpiry, tvEstimate;
             ImageView imgPhoto;
 
             ViewHolder(View itemView) {
@@ -510,6 +521,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
                 tvName = itemView.findViewById(R.id.tvTrackedItemName);
                 tvQuantity = itemView.findViewById(R.id.tvTrackedItemQuantity);
                 tvExpiry = itemView.findViewById(R.id.tvTrackedItemExpiry);
+                tvEstimate = itemView.findViewById(R.id.tvTrackedItemStorageEstimate);
                 imgPhoto = itemView.findViewById(R.id.imgTrackedItemPhoto);
             }
         }
