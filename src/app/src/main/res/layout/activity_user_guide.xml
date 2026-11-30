@@ -9,17 +9,18 @@
     <RelativeLayout
         android:id="@+id/topBannerGuide"
         android:layout_width="match_parent"
-        android:layout_height="95dp"
+        android:layout_height="120dp"
         android:layout_alignParentTop="true"
         android:background="@color/pastel_green"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="32dp">
+        android:paddingHorizontal="16dp">
 
         <ImageButton
             android:id="@+id/btnBackUserGuide"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_centerVertical="true"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentBottom="true"
+            android:layout_marginBottom="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back Button"
             android:padding="8dp"
@@ -27,30 +28,19 @@
             android:src="@drawable/back_btn"
             app:tint="@color/dark_charcoal" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/shrikhand"
-                android:text="User Guide"
-                android:textColor="@color/dark_charcoal"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/quicksand"
-                android:text="App Navigation &amp; Feature Manual"
-                android:textColor="@color/medium_grey"
-                android:textSize="11sp" />
-        </LinearLayout>
+            android:layout_centerHorizontal="true"
+            android:layout_alignParentBottom="true"
+            android:layout_marginBottom="14dp"
+            android:fontFamily="@font/shrikhand"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.05"
+            android:text="User Guide"
+            android:textColor="@color/dark_charcoal"
+            android:textSize="27sp"
+            android:textStyle="bold" />
     </RelativeLayout>
 
     <!-- Scrollable Content Area -->
@@ -126,6 +116,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="4dp"
                     android:scrollbars="none">
 
                     <LinearLayout
@@ -143,8 +135,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="🌟 All"
                             android:textColor="@color/white"
                             android:textSize="12sp"
@@ -159,8 +154,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="🧭 Navigation"
                             android:textColor="#4A4A4A"
                             android:textSize="12sp"
@@ -175,8 +173,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="🌡️ Sensors"
                             android:textColor="#4A4A4A"
                             android:textSize="12sp"
@@ -191,8 +192,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="🛒 Food Inventory"
                             android:textColor="#4A4A4A"
                             android:textSize="12sp"
@@ -207,8 +211,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="🔔 Alerts"
                             android:textColor="#4A4A4A"
                             android:textSize="12sp"
@@ -222,8 +229,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:maxLines="1"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="7dp"
+                            android:singleLine="true"
                             android:text="⚙️ Setup &amp; FAQ"
                             android:textColor="#4A4A4A"
                             android:textSize="12sp"
@@ -284,47 +294,62 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button
+                        <TextView
                             android:id="@+id/btnShortcutInventory"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="4dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_pill_button"
+                            android:background="@drawable/bg_shortcut_button"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:singleLine="true"
+                            android:ellipsize="end"
                             android:text="🛒 Inventory"
                             android:textColor="@color/white"
                             android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/dark_green" />
+                            android:textStyle="bold" />
 
-                        <Button
+                        <TextView
                             android:id="@+id/btnShortcutDashboard"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginHorizontal="3dp"
+                            android:layout_height="42dp"
+                            android:layout_marginHorizontal="2dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_pill_button"
+                            android:background="@drawable/bg_shortcut_button"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:singleLine="true"
+                            android:ellipsize="end"
                             android:text="🧊 Dashboard"
                             android:textColor="@color/white"
                             android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/dark_green" />
+                            android:textStyle="bold" />
 
-                        <Button
+                        <TextView
                             android:id="@+id/btnShortcutAddDevice"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="4dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_pill_button"
+                            android:background="@drawable/bg_shortcut_button"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:fontFamily="@font/quicksand"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:singleLine="true"
+                            android:ellipsize="end"
                             android:text="➕ Add Device"
                             android:textColor="@color/white"
                             android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/dark_green" />
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -352,7 +377,7 @@
             android:padding="18dp"
             android:scaleType="fitCenter"
             android:src="@drawable/cart_icon"
-            app:tint="@color/dark_charcoal" />
+            app:tint="@color/white" />
 
         <ImageButton
             android:id="@+id/navFridgeGuide"
@@ -364,7 +389,7 @@
             android:padding="18dp"
             android:scaleType="fitCenter"
             android:src="@drawable/fridge_icon"
-            app:tint="@color/dark_charcoal" />
+            app:tint="@color/white" />
 
         <ImageButton
             android:id="@+id/navSettingsGuide"
@@ -376,7 +401,7 @@
             android:padding="18dp"
             android:scaleType="fitCenter"
             android:src="@drawable/baseline_settings_24"
-            app:tint="@color/white" />
+            app:tint="@color/dark_green" />
     </LinearLayout>
 
 </RelativeLayout>
