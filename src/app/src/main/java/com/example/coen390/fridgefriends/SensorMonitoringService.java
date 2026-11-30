@@ -36,7 +36,9 @@ public class SensorMonitoringService extends Service
     private AlertNotifier alertNotifier;
     private static final String[] DEVICES = {"Device 1", "Device 2", "Device 3"};
 
-    // Creating the poll used by the sensor
+    // ==============================
+    // SENSOR POLLING
+    // ==============================
 
     private final Runnable pollSensors = new Runnable() {
         @Override
@@ -46,7 +48,7 @@ public class SensorMonitoringService extends Service
             if (!monitoring)
                 return;
 
-            ESP32Receiver.receiveData(success -> {
+            ESP32Receiver.receiveData(getApplicationContext(), success -> {
 
                 if (success) {
                     Log.d("SensorMonitoring",

@@ -1,6 +1,8 @@
 
 package com.example.coen390.fridgefriends.network;
 
+import android.content.Context;
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -16,8 +18,21 @@ public class ESP32Receiver
 
     private static final String TAG = "ESP32_DATA";
 
-    private static final String ESP32_URL =
-            "http://172.20.10.6/sensors";
+    private static volatile Endpoint cachedEndpoint;
+
+    // ==============================
+    // CACHED SENSOR ENDPOINT
+    // ==============================
+    private static final class Endpoint {
+        final String name;
+        final URL url;
+        final long expiresAt = SystemClock.elapsedRealtime() + 60_000;
+
+        Endpoint(String name, URL url) {
+            this.name = name;
+            this.url = url;
+        }
+    }
 
     // Sensor readings
     private static double temperature;
@@ -29,37 +44,39 @@ public class ESP32Receiver
     private static int tvoc;
     private static int mq3Raw;
 
-    public static void receiveData(ReceiveCallback callback)
+    // ==============================
+    // SENSOR REQUEST
+    // ==============================
+    public static void receiveData(Context context, ReceiveCallback callback)
     {
 
         new Thread(() -> {
 
-            // gotta review this mechanic
-            boolean useTestData = false; // Set false when testing with ESP32
             boolean success = false;
-            if (useTestData)
-            {
-                humidity = 65.5;
-                tvoc = 120;
-                eco2 = 800;
-                mq3Raw = 1500;
-                temperature = 4.0;
-
-                callback.onComplete(true);
-
-
-                return;
-            }
-
+            Endpoint endpoint = null;
             HttpURLConnection connection = null;
 
             try
             {
-                URL url = new URL(ESP32_URL);
+                String name = Esp32Discovery.selectedDevice(context);
+                if (name == null) {
+                    return;
+                }
+                endpoint = cachedEndpoint;
+                if (endpoint == null || !endpoint.name.equals(name)
+                        || SystemClock.elapsedRealtime() >= endpoint.expiresAt) {
+                    URL discovered = Esp32Discovery.find(context, name);
+                    if (discovered == null) {
+                        return;
+                    }
+                    endpoint = new Endpoint(name, discovered);
+                    cachedEndpoint = endpoint;
+                }
 
                 connection = (HttpURLConnection)
-                        url.openConnection();
+                        endpoint.url.openConnection();
 
+                connection.setInstanceFollowRedirects(false);
                 connection.setRequestMethod("GET"); // get method
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(5000);
@@ -108,6 +125,9 @@ public class ESP32Receiver
             catch (Exception e)
             {
 
+                if (cachedEndpoint == endpoint) {
+                    cachedEndpoint = null;
+                }
                 Log.e(TAG, "Failed to receive ESP32 data", e);
 
             }

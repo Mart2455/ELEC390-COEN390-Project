@@ -171,7 +171,8 @@
         android:elevation="6dp"
         android:contentDescription="Add Device" />
 
-    <!-- OVERLAY: Add Device (Hidden by default) -->
+
+    <!-- ADD DEVICE POPUP -->
     <RelativeLayout
         android:id="@+id/overlayAddMenu"
         android:layout_width="match_parent"
@@ -198,7 +199,7 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- '+' button on the overlay -->
+        <!-- Close the popup without opening setup. -->
         <ImageButton
             android:id="@+id/btnOverlayClose"
             android:layout_width="70dp"
@@ -212,7 +213,6 @@
             app:tint="@color/white"
             android:scaleType="fitCenter"
             android:padding="10dp"
-            android:contentDescription="Close Overlay" />
+            android:contentDescription="Close add device popup" />
     </RelativeLayout>
-
 </RelativeLayout>

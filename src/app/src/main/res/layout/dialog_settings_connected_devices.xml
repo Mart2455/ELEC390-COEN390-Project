@@ -34,6 +34,20 @@
         android:orientation="vertical"
         android:layout_marginBottom="20dp" />
 
+    <!-- DEVICE WI-FI SETUP -->
+    <Button
+        android:id="@+id/btnSetupEsp32"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:background="@drawable/bg_pill_light"
+        android:fontFamily="@font/quicksand"
+        android:textAllCaps="false"
+        android:textColor="@color/dark_charcoal"
+        android:textStyle="bold"
+        app:backgroundTint="@null"
+        android:text="@string/esp32_setup_title" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

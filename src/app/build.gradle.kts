@@ -42,6 +42,9 @@ android {
 }
 
 dependencies {
+    // ESP32 provisioning and Bluetooth connection events.
+    implementation("com.github.espressif:esp-idf-provisioning-android:lib-2.4.4")
+    implementation("org.greenrobot:eventbus:3.3.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)

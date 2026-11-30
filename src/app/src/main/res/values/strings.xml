@@ -12,4 +12,37 @@
     <string name="food_status_normal">Normal</string>
     <string name="food_status_check">Check Food</string>
     <string name="food_status_unavailable">Reading unavailable</string>
+    <!-- DEVICE SETUP LABELS AND STATUS MESSAGES -->
+    <string name="esp32_setup_title">Set up device Wi-Fi</string>
+    <string name="esp32_instructions">Find your device, scan or enter its setup code, then enter the Wi-Fi network name and password.</string>
+    <string name="esp32_scan_code">Scan setup QR code</string>
+    <string name="esp32_scan_code_prompt">Scan the QR code on your device</string>
+    <string name="esp32_invalid_qr">Use a QR code containing the 16-character device setup code.</string>
+    <string name="esp32_use_saved">Continue with paired device</string>
+    <string name="esp32_find">Find nearby devices</string>
+    <string name="esp32_ssid">Wi-Fi network name</string>
+    <string name="esp32_password">Wi-Fi password</string>
+    <string name="esp32_code">Device setup code</string>
+    <string name="esp32_connect">Connect device to Wi-Fi</string>
+    <string name="esp32_saved_device">Paired device: %1$s</string>
+    <string name="esp32_permissions_denied">Allow the requested permissions in Android Settings to find and connect to your device.</string>
+    <string name="esp32_enable_bluetooth">Turn on Bluetooth and try again.</string>
+    <string name="esp32_scanning">Looking for devices…</string>
+    <string name="esp32_scan_failed">Bluetooth scanning failed. Try again.</string>
+    <string name="esp32_no_devices">No devices found. Power on the device. If already configured, hold its BOOT button for five seconds while powered on to restart setup.</string>
+    <string name="esp32_select_device">Select your device</string>
+    <string name="esp32_selected_device">Selected %1$s. Enter the setup code and Wi-Fi details.</string>
+    <string name="esp32_invalid_ssid">Enter a Wi-Fi network name of up to 32 bytes.</string>
+    <string name="esp32_enter_code">Enter the setup code for this device.</string>
+    <string name="esp32_connecting">Connecting over Bluetooth…</string>
+    <string name="esp32_joining_wifi">Waiting for the device to join Wi-Fi…</string>
+    <string name="esp32_setup_code_failed">Could not start a secure session. Check the setup code and try again.</string>
+    <string name="esp32_wifi_auth_failed">The device could not join. Check the Wi-Fi password and try again.</string>
+    <string name="esp32_wifi_not_found">The device could not find that Wi-Fi network. Check the name and try again.</string>
+    <string name="esp32_provision_failed">The device could not complete setup. Try again. If the device no longer appears, hold BOOT for five seconds while powered on.</string>
+    <string name="esp32_connection_lost">The Bluetooth connection ended before setup was confirmed. Try again.</string>
+    <string name="esp32_setup_timeout">Setup timed out. Check the device and try again.</string>
+    <string name="esp32_setup_succeeded">The device joined Wi-Fi. Connect this phone to the same network and open your fridge monitor to check readings.</string>
+    <string name="esp32_setup_or">or</string>
+    <string name="esp32_setup_back">Back</string>
 </resources>

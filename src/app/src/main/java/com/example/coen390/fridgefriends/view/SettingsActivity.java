@@ -124,6 +124,11 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout container = dialogView.findViewById(R.id.containerDialogDeviceList);
         TextView tvStatus = dialogView.findViewById(R.id.tvConnectedDevicesStatus);
         TextView btnClose = dialogView.findViewById(R.id.btnConnectedDevicesClose);
+        // Open Wi-Fi setup for a device from Settings.
+        dialogView.findViewById(R.id.btnSetupEsp32).setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, Esp32SetupActivity.class));
+        });
 
         SharedPreferences prefs = getSharedPreferences("DevicePrefs", MODE_PRIVATE);
         String[] possibleDevices = {"Device 1", "Device 2", "Device 3"};
