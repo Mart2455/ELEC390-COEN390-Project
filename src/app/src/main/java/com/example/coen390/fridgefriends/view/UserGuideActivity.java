@@ -171,14 +171,16 @@ public class UserGuideActivity extends AppCompatActivity {
                 "Ensure notification permissions are enabled under Settings -> Security & Privacy or System Settings to receive alerts."
         ));
 
-        // 6. Device Setup & Pairing
+        // ==============================
+        // DEVICE SETUP GUIDE
+        // ==============================
         allTopics.add(new GuideTopic(
                 "Device Setup & Hardware Pairing",
                 "Setup & FAQ",
                 R.drawable.fresh_icon,
                 "Connect a device to Wi-Fi and choose what to track.",
                 Arrays.asList(
-                        "1. Power on your device and tap + on the main fridge screen.",
+                        "1. Power on your device. On the main fridge screen, tap +, then tap Add device.",
                         "2. Tap Find nearby devices, allow the requested permissions, and select your device.",
                         "3. Tap Scan setup QR code to scan the device label, or enter the setup code by hand.",
                         "4. Enter the name and password of a 2.4 GHz Wi-Fi network, then tap Connect device to Wi-Fi.",

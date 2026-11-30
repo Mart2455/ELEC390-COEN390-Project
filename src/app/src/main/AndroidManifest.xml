@@ -4,6 +4,7 @@
 
     <!-- Required for receiving sensor data from the ESP32 via WiFi[cite: 8] -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- DEVICE DISCOVERY AND BLUETOOTH SETUP -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

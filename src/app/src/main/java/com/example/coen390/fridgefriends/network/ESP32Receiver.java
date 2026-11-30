@@ -20,6 +20,9 @@ public class ESP32Receiver
 
     private static volatile Endpoint cachedEndpoint;
 
+    // ==============================
+    // CACHED SENSOR ENDPOINT
+    // ==============================
     private static final class Endpoint {
         final String name;
         final URL url;
@@ -41,6 +44,9 @@ public class ESP32Receiver
     private static int tvoc;
     private static int mq3Raw;
 
+    // ==============================
+    // SENSOR REQUEST
+    // ==============================
     public static void receiveData(Context context, ReceiveCallback callback)
     {
 

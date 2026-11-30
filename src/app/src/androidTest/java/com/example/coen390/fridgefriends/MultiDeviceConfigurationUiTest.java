@@ -49,12 +49,16 @@ public class MultiDeviceConfigurationUiTest {
         prefs.edit().clear().commit();
     }
 
+    // ==============================
+    // TRACKING SETUP WITH A PAIRED DEVICE
+    // ==============================
     @Test
     public void testAddSecondDevice() {
         // Test Case 4.1
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             // Open Wi-Fi setup and continue with the already paired ESP32.
             onView(withId(R.id.btnPlus)).perform(click());
+            onView(withId(R.id.btnAddDevice)).perform(click());
             onView(withId(R.id.esp32UseSaved)).perform(scrollTo(), click());
 
             // 2. Click on 'Device 2'.

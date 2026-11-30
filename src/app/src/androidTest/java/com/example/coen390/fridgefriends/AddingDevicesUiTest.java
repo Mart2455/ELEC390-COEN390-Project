@@ -38,10 +38,16 @@ public class AddingDevicesUiTest {
         prefs.edit().clear().commit();
     }
 
+    // ==============================
+    // ADD DEVICE NAVIGATION
+    // ==============================
     @Test
-    public void testPlusOpensWifiSetup() {
+    public void testAddDevicePopupOpensWifiSetup() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            // The plus button reveals the popup before setup opens.
             onView(withId(R.id.btnPlus)).perform(click());
+            onView(withId(R.id.overlayAddMenu)).check(matches(isDisplayed()));
+            onView(withId(R.id.btnAddDevice)).perform(click());
             onView(withId(R.id.esp32Find)).check(matches(isDisplayed()));
             onView(withId(R.id.esp32ScanCode)).check(matches(isDisplayed()));
         }

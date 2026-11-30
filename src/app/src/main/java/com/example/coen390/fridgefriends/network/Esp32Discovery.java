@@ -19,6 +19,9 @@ public final class Esp32Discovery {
 
     private Esp32Discovery() {}
 
+    // ==============================
+    // PAIRED DEVICE STORAGE
+    // ==============================
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("Esp32Connection", Context.MODE_PRIVATE);
     }
@@ -31,6 +34,9 @@ public final class Esp32Discovery {
         prefs(context).edit().putString(DEVICE_NAME, name).apply();
     }
 
+    // ==============================
+    // LOCAL NETWORK DISCOVERY
+    // ==============================
     // Call on a worker thread. Discovery is stopped after resolution or timeout.
     @SuppressWarnings("deprecation")
     static URL find(Context context, String name) throws Exception {

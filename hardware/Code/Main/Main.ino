@@ -10,9 +10,8 @@
 #include <Preferences.h>
 #include <esp_random.h>
 
-// ==============================
-// PIN CONFIGURATION
-// ==============================
+
+// PIN CONFIG ---
 
 // BME680
 #define BME_SDA 21
@@ -25,36 +24,30 @@
 // MQ-3
 #define MQ3_PIN 34
 
-// ==============================
-// I2C BUSES
-// ==============================
 
+
+// I2C BUSES ---
 TwoWire I2C_BME = TwoWire(0);
 TwoWire I2C_CCS = TwoWire(1);
 
-// ==============================
-// SENSOR OBJECTS
-// ==============================
 
+// SENSOR OBJECTS ---
 Adafruit_BME680 bme(&I2C_BME);
 Adafruit_CCS811 ccs;
 
 bool bmeConnected = false;
 bool ccsConnected = false;
 
-// ==============================
-// WIFI CONFIGURATION
-// ==============================
 
+// WIFI CONFIG ---
 constexpr int WIFI_RESET_PIN = 0; // BOOT button on the ESP32 development board
 char deviceName[24];
 char setupCode[17];
 Preferences pairing;
 WebServer server(80);
 
-// ==============================
-// SENSOR DATA
-// ==============================
+
+// SENSOR DATA ---
 
 // all these values are retrived and stored inside the application
 
@@ -70,10 +63,9 @@ int mq3Raw = 0;
 bool bmeDataValid = false;
 bool ccsDataValid = false;
 
-// ==============================
-// HTTP SERVER
-// ==============================
 
+
+// HTTP SERVER ---
 
 // Function to format the JSON that will be sent
 void handleSensors() {
@@ -113,15 +105,11 @@ void handleSensors() {
 
   json += "}";
 
-  // IMPORTANT TO NOTE THAT RIGHT NOW WE ARE ONLY SENDING A SINGLE REQUEST 
-  // UPDATE THIS IN THE FUTURE TO SEND MULTIPLE REQUEST BECAUSE SENSOR NEED TO UPLOAD DATA CONTINUOUSLY 
-
   server.send(200, "application/json", json);
 }
 
-// ==============================
-// WIFI CONNECTION
-// ==============================
+
+// WIFI CONNECTION ---
 
 void startWiFi() {
   const uint64_t mac = ESP.getEfuseMac();
@@ -136,6 +124,7 @@ void startWiFi() {
     Serial.println("Could not start Wi-Fi.");
     return;
   }
+  // Keep the same pairing code across restarts and Wi-Fi resets.
   String savedCode = pairing.getString("setup-code", "");
   if (savedCode.length() != sizeof(setupCode) - 1) {
     snprintf(setupCode, sizeof(setupCode), "%08lX%08lX",
@@ -165,6 +154,7 @@ void startWiFi() {
     }
   });
 
+  // Start Bluetooth setup when Wi-Fi credentials are missing or reset.
   bool resetRequested = pairing.getBool("reset-wifi", false);
   WiFiProv.beginProvision(NETWORK_PROV_SCHEME_BLE, NETWORK_PROV_SCHEME_HANDLER_FREE_BLE,
                          NETWORK_PROV_SECURITY_1, setupCode, deviceName, nullptr, nullptr,
@@ -175,6 +165,7 @@ void startWiFi() {
 }
 
 void serviceWiFi() {
+  // Reopen setup after holding BOOT and releasing it before restart.
   static bool buttonDown = false;
   static unsigned long pressedAt = 0;
   if (digitalRead(WIFI_RESET_PIN) == LOW) {
@@ -192,6 +183,7 @@ void serviceWiFi() {
     buttonDown = false;
   }
 
+  // Refresh the sensor server and discovery record when the IP changes.
   static IPAddress advertisedIp;
   static bool serverRunning = false;
   if (WiFi.status() != WL_CONNECTED || WiFi.localIP() == IPAddress()) {
@@ -225,9 +217,8 @@ void serviceWiFi() {
   server.handleClient();
 }
 
-// ==============================
-// SETUP
-// ==============================
+
+// DEVICE SETUP ---
 
 void setup() 
 {
@@ -240,24 +231,18 @@ void setup()
   Serial.println("    THREE SENSOR TEST");
   Serial.println("==============================");
 
-  // ------------------------------
-  // INITIALIZE I2C
-  // ------------------------------
 
+  // INITIALIZE I2C
   I2C_BME.begin(BME_SDA, BME_SCL, 100000);
   I2C_CCS.begin(CCS_SDA, CCS_SCL, 100000);
 
-  // ------------------------------
-  // INITIALIZE MQ-3
-  // ------------------------------
 
+  // INITIALIZE MQ-3
   analogReadResolution(12);
   analogSetPinAttenuation(MQ3_PIN, ADC_11db);
 
-  // ------------------------------
-  // INITIALIZE BME680
-  // ------------------------------
 
+  // INITIALIZE BME680
   Serial.println("\nInitializing BME680...");
 
   if (bme.begin(0x76) || bme.begin(0x77)) 
@@ -278,10 +263,8 @@ void setup()
     Serial.println("ERROR: BME680 not found!");
   }
 
-  // ------------------------------
-  // INITIALIZE CCS811
-  // ------------------------------
 
+  // INITIALIZE CCS811
   Serial.println("\nInitializing CCS811...");
 
   if (ccs.begin(0x5A, &I2C_CCS) ||
@@ -297,10 +280,7 @@ void setup()
     Serial.println("ERROR: CCS811 not found!");
   }
 
-  // ------------------------------
   // INITIALIZE MQ-3
-  // ------------------------------
-
   Serial.println("\nInitializing MQ-3...");
   Serial.println("MQ-3 analog input ready.");
   Serial.println("Allow sensor to warm up.");
@@ -312,12 +292,10 @@ void setup()
   startWiFi();
 
   Serial.println("\nSetup complete!");
-  // Was used to send the data between ESP and Application 
 }
 
-// ==============================
-// MAIN LOOP
-// ==============================
+
+// MAIN LOOP ---
 
 void loop() 
 {
@@ -340,10 +318,8 @@ void loop()
   Serial.println("       SENSOR READINGS");
   Serial.println("==============================");
 
-  // ------------------------------
-  // BME680
-  // ------------------------------
 
+  // BME680
   Serial.println("\n--- BME680 ---");
 
   if (bmeConnected) 
@@ -388,14 +364,18 @@ void loop()
     Serial.println("Sensor not connected.");
   }
 
-  // ------------------------------
-  // CCS811
-  // ------------------------------
 
+  // CCS811
   Serial.println("\n--- CCS811 ---");
 
   if (ccsConnected) 
   {
+
+    // Compensate CCS811 using the latest valid BME680 readings.
+    if (bmeDataValid)
+    {
+      ccs.setEnvironmentalData(humidity, temperature);
+    }
 
     if (ccs.available()) 
     {
@@ -435,10 +415,8 @@ void loop()
     Serial.println("Sensor not connected.");
   }
 
-  // ------------------------------
-  // MQ-3
-  // ------------------------------
 
+  // MQ-3
   Serial.println("\n--- MQ-3 ALCOHOL SENSOR ---");
 
   // Average 10 readings to reduce noise
@@ -456,8 +434,11 @@ void loop()
   float adcVoltage =
       analogReadMilliVolts(MQ3_PIN) / 1000.0;
 
-  // Assumes 20k / 20k voltage divider
-  float sensorVoltage = adcVoltage * 2.0;
+  // Assumes 20k / 10k voltage divider
+  // 20k connected to MQ-3, 10k connected to GND
+  // change to 1.5 if the set up is opposite                                                                                        
+  // CHANGE IF SET UP IS DIFFERENT
+  float sensorVoltage = adcVoltage * 3;
 
   Serial.print("Analog Value: ");
   Serial.print(mq3Raw);

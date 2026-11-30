@@ -19,6 +19,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Resolve the provisioning library and its scanner dependency.
         maven("https://jitpack.io") {
             content {
                 includeGroup("com.github.espressif")

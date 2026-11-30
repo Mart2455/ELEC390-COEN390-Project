@@ -148,6 +148,7 @@
             android:enabled="false"
             android:text="@string/esp32_connect" />
 
+        <!-- PAIRED DEVICE OPTION -->
         <TextView
             android:id="@+id/esp32PairedDivider"
             android:layout_width="match_parent"

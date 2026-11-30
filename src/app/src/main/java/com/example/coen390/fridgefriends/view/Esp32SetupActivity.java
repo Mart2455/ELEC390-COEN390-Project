@@ -24,6 +24,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -74,6 +75,9 @@ public class Esp32SetupActivity extends AppCompatActivity {
     private TextView status;
     private boolean sendingCredentials;
 
+    // ==============================
+    // SETUP CODE SCANNING
+    // ==============================
     private final ActivityResultLauncher<ScanOptions> qrScanner =
             registerForActivityResult(new ScanContract(), result -> {
                 if (result.getContents() == null) return;
@@ -146,6 +150,9 @@ public class Esp32SetupActivity extends AppCompatActivity {
         EventBus.getDefault().register(this);
     }
 
+    // ==============================
+    // BLUETOOTH DISCOVERY
+    // ==============================
     private void findWithPermissions() {
         List<String> required = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 31) {
@@ -204,6 +211,16 @@ public class Esp32SetupActivity extends AppCompatActivity {
     private void stopScan() {
         handler.removeCallbacks(scanFinished);
         if (scanner != null) {
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+                // TODO: Consider calling
+                //    ActivityCompat#requestPermissions
+                // here to request the missing permissions, and then overriding
+                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                //                                          int[] grantResults)
+                // to handle the case where the user grants the permission. See the documentation
+                // for ActivityCompat#requestPermissions for more details.
+                return;
+            }
             scanner.stopScan(scanCallback);
             scanner = null;
         }
@@ -235,6 +252,9 @@ public class Esp32SetupActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ==============================
+    // WI-FI PROVISIONING
+    // ==============================
     private void connect() {
         if (selected == null || device != null) return;
         String network = ssid.getText().toString();
@@ -328,6 +348,9 @@ public class Esp32SetupActivity extends AppCompatActivity {
         finish();
     }
 
+    // ==============================
+    // CONNECTION CLEANUP
+    // ==============================
     private void disconnect() {
         handler.removeCallbacks(sessionTimedOut);
         ESPDevice previous = device;

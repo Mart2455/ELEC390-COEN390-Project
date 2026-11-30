@@ -170,8 +170,21 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // Link UI Elements
-        findViewById(R.id.btnPlus).setOnClickListener(v ->
-                startActivity(Esp32SetupActivity.forAddingDevice(this)));
+        // ==============================
+        // ADD DEVICE POPUP
+        // ==============================
+        View addMenu = findViewById(R.id.overlayAddMenu);
+        View addDevice = findViewById(R.id.btnAddDevice);
+        findViewById(R.id.btnPlus).setOnClickListener(v -> {
+            addMenu.setVisibility(View.VISIBLE);
+            addDevice.startAnimation(android.view.animation.AnimationUtils.loadAnimation(this, R.anim.scale_up));
+        });
+        addMenu.setOnClickListener(v -> addMenu.setVisibility(View.GONE));
+        findViewById(R.id.btnOverlayClose).setOnClickListener(v -> addMenu.setVisibility(View.GONE));
+        addDevice.setOnClickListener(v -> {
+            addMenu.setVisibility(View.GONE);
+            startActivity(Esp32SetupActivity.forAddingDevice(this));
+        });
 
         ImageButton navCart = findViewById(R.id.navCart);
         ImageButton navFridge = findViewById(R.id.navFridge);

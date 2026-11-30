@@ -34,6 +34,7 @@
         android:orientation="vertical"
         android:layout_marginBottom="20dp" />
 
+    <!-- DEVICE WI-FI SETUP -->
     <Button
         android:id="@+id/btnSetupEsp32"
         android:layout_width="match_parent"

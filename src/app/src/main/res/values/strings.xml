@@ -12,6 +12,7 @@
     <string name="food_status_normal">Normal</string>
     <string name="food_status_check">Check Food</string>
     <string name="food_status_unavailable">Reading unavailable</string>
+    <!-- DEVICE SETUP LABELS AND STATUS MESSAGES -->
     <string name="esp32_setup_title">Set up device Wi-Fi</string>
     <string name="esp32_instructions">Find your device, scan or enter its setup code, then enter the Wi-Fi network name and password.</string>
     <string name="esp32_scan_code">Scan setup QR code</string>
