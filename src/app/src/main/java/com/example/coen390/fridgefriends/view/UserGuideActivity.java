@@ -2,12 +2,17 @@ package com.example.coen390.fridgefriends.view;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.Spannable;
+import android.text.SpannableStringBuilder;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -15,7 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 
 import com.example.coen390.fridgefriends.R;
 
@@ -276,9 +281,9 @@ public class UserGuideActivity extends AppCompatActivity {
     }
 
     private void setupShortcutsAndNav() {
-        Button btnInventory = findViewById(R.id.btnShortcutInventory);
-        Button btnDashboard = findViewById(R.id.btnShortcutDashboard);
-        Button btnAddDevice = findViewById(R.id.btnShortcutAddDevice);
+        View btnInventory = findViewById(R.id.btnShortcutInventory);
+        View btnDashboard = findViewById(R.id.btnShortcutDashboard);
+        View btnAddDevice = findViewById(R.id.btnShortcutAddDevice);
 
         if (btnInventory != null) {
             btnInventory.setOnClickListener(v -> {
@@ -328,6 +333,54 @@ public class UserGuideActivity extends AppCompatActivity {
                 finish();
             });
         }
+    }
+
+    private CharSequence formatBulletText(String text) {
+        if (text == null || text.isEmpty()) return "";
+
+        if (text.startsWith("Q: ")) {
+            int aIndex = text.indexOf("\nA: ");
+            if (aIndex != -1) {
+                String qPart = text.substring(0, aIndex);
+                String aPart = text.substring(aIndex + 1);
+
+                SpannableStringBuilder ssb = new SpannableStringBuilder();
+
+                // Question line
+                int qStart = ssb.length();
+                ssb.append(qPart);
+                ssb.setSpan(new StyleSpan(Typeface.BOLD), qStart, qStart + 2, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(Color.parseColor("#222222")), qStart, ssb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+                ssb.append("\n");
+
+                // Answer line
+                int aStart = ssb.length();
+                ssb.append(aPart);
+                ssb.setSpan(new StyleSpan(Typeface.BOLD), aStart, aStart + 2, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(Color.parseColor("#1B5E20")), aStart, aStart + 2, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(Color.parseColor("#444444")), aStart + 2, ssb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+                return ssb;
+            }
+        }
+
+        SpannableStringBuilder ssb = new SpannableStringBuilder();
+        int textStart = ssb.length();
+        ssb.append(text);
+
+        // Bold title before colon or numbered step
+        int colonIndex = text.indexOf(":");
+        if (colonIndex > 0 && colonIndex < 40) {
+            ssb.setSpan(new StyleSpan(Typeface.BOLD), textStart, textStart + colonIndex + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } else {
+            int dotIndex = text.indexOf(". ");
+            if (dotIndex > 0 && dotIndex < 35 && Character.isDigit(text.charAt(0))) {
+                ssb.setSpan(new StyleSpan(Typeface.BOLD), textStart, textStart + dotIndex + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+
+        return ssb;
     }
 
     private void renderTopics() {
@@ -384,14 +437,55 @@ public class UserGuideActivity extends AppCompatActivity {
             // Populate bullets
             if (containerBullets != null) {
                 containerBullets.removeAllViews();
+                Typeface quicksandFont = null;
+                try {
+                    quicksandFont = ResourcesCompat.getFont(this, R.font.quicksand);
+                } catch (Exception ignored) {}
+
+                int dotWidthPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16, getResources().getDisplayMetrics());
+
                 for (String bullet : topic.bullets) {
-                    TextView tvBullet = new TextView(this);
-                    tvBullet.setText("•  " + bullet);
-                    tvBullet.setTextSize(13);
-                    tvBullet.setTextColor(Color.parseColor("#444444"));
-                    tvBullet.setPadding(0, 4, 0, 4);
-                    tvBullet.setTypeface(null, android.graphics.Typeface.NORMAL);
-                    containerBullets.addView(tvBullet);
+                    boolean isFaq = bullet.startsWith("Q: ");
+
+                    LinearLayout bulletRow = new LinearLayout(this);
+                    bulletRow.setLayoutParams(new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                    ));
+                    bulletRow.setOrientation(LinearLayout.HORIZONTAL);
+                    bulletRow.setBaselineAligned(false);
+                    bulletRow.setPadding(0, 4, 0, 4);
+
+                    if (!isFaq) {
+                        TextView tvDot = new TextView(this);
+                        tvDot.setLayoutParams(new LinearLayout.LayoutParams(
+                                dotWidthPx,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                        ));
+                        tvDot.setText("•");
+                        tvDot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                        tvDot.setTextColor(Color.parseColor("#829a6a"));
+                        tvDot.setTypeface(Typeface.DEFAULT_BOLD);
+                        bulletRow.addView(tvDot);
+                    }
+
+                    TextView tvContent = new TextView(this);
+                    LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1.0f
+                    );
+                    tvContent.setLayoutParams(contentParams);
+                    tvContent.setText(formatBulletText(bullet));
+                    tvContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                    tvContent.setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 3, getResources().getDisplayMetrics()), 1.0f);
+                    tvContent.setTextColor(Color.parseColor("#333333"));
+                    if (quicksandFont != null) {
+                        tvContent.setTypeface(quicksandFont);
+                    }
+                    bulletRow.addView(tvContent);
+
+                    containerBullets.addView(bulletRow);
                 }
             }
 
