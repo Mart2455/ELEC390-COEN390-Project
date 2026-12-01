@@ -22,6 +22,7 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -30,6 +31,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.coen390.fridgefriends.MonitoringState;
 import com.example.coen390.fridgefriends.R;
 import com.example.coen390.fridgefriends.alert.AlertConfig;
+import com.example.coen390.fridgefriends.alert.Sensor;
+import com.example.coen390.fridgefriends.controller.SensorHistory;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
 import com.example.coen390.fridgefriends.controller.DatabaseHelper;
 import com.example.coen390.fridgefriends.model.DateParser;
 import com.example.coen390.fridgefriends.model.FoodStatus;
@@ -41,7 +45,13 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DeviceTrackerActivity extends AppCompatActivity {
 
@@ -57,8 +67,18 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     private final List<GroceryItem> mAssignedItems = new ArrayList<>();
     private final List<StatCardHolder> mStatCardHolders = new ArrayList<>();
 
-    private boolean mConnectionLost = false;
-    private boolean mHasReadings = false;
+    private final ExecutorService historyWorker = Executors.newSingleThreadExecutor();
+    private final Handler historyHandler = new Handler(Looper.getMainLooper());
+    private MonitoringState.Snapshot connection;
+    private boolean historyActive;
+    private boolean summaryPending;
+    private AlertDialog historyDialog;
+    private final Runnable refreshHistory = new Runnable() {
+        @Override public void run() {
+            loadSensorSummaries();
+            historyHandler.postDelayed(this, MonitoringState.POLL_INTERVAL_MS);
+        }
+    };
     private static final Object FOOD_STATUS_UPDATE = new Object();
     private MonitoringState.Snapshot mFoodReadings;
     private final Handler mFoodStatusHandler = new Handler(Looper.getMainLooper());
@@ -68,11 +88,15 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        historyActive = true;
         MonitoringState.observe(mMonitoringListener);
+        historyHandler.postDelayed(refreshHistory, MonitoringState.POLL_INTERVAL_MS);
     }
 
     @Override
     protected void onStop() {
+        historyActive = false;
+        historyHandler.removeCallbacks(refreshHistory);
         MonitoringState.removeObserver(mMonitoringListener);
         mFoodStatusHandler.removeCallbacks(mRefreshFoodStatus);
         super.onStop();
@@ -84,84 +108,97 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         loadAssignedItems();
     }
 
-    // Real-time sensor readings update
+    @Override
+    protected void onDestroy() {
+        if (historyDialog != null) historyDialog.dismiss();
+        historyWorker.shutdownNow();
+        super.onDestroy();
+    }
+
     private void updateReadings(MonitoringState.Snapshot state) {
-        mFoodReadings = state;
+        connection = state;
+        String device = Esp32Discovery.deviceForFridge(this, mDeviceName);
+        mFoodReadings = device != null && device.equals(state.deviceId) ? state : null;
         mFoodStatusHandler.removeCallbacks(mRefreshFoodStatus);
         refreshFoodStatus();
         long remaining = foodReadingTimeRemaining();
         if (remaining > 0) {
             mFoodStatusHandler.postDelayed(mRefreshFoodStatus, remaining);
         }
-        TextView textTemperatureView = findViewById(R.id.tvTempIcon);
-        if (!state.hasReadings) {
-            textTemperatureView.setText("--°C");
-        } else {
-            textTemperatureView.setText(String.format(java.util.Locale.getDefault(), "%.1f°C", state.temperature));
-        }
+        loadSensorSummaries();
+    }
 
-        mConnectionLost = state.attempted && !state.connected;
-        mHasReadings = state.hasReadings;
+    private void loadSensorSummaries() {
+        if (summaryPending || !historyActive) return;
+        summaryPending = true;
+        String device = Esp32Discovery.deviceForFridge(this, mDeviceName);
+        SensorHistory history = SensorHistory.get(this);
+        historyWorker.execute(() -> {
+            Map<Sensor, SensorHistory.Summary> summaries = new EnumMap<>(Sensor.class);
+            long now = System.currentTimeMillis();
+            try {
+                for (Sensor sensor : SensorHistory.DASHBOARD_SENSORS) {
+                    summaries.put(sensor, history.summarize(device, sensor, now));
+                }
+            } catch (android.database.SQLException error) {
+                android.util.Log.e("SensorHistory", "Unable to load sensor summaries", error);
+            }
+            historyHandler.post(() -> {
+                summaryPending = false;
+                if (!historyActive) return;
+                if (!Objects.equals(device, Esp32Discovery.deviceForFridge(this, mDeviceName))) {
+                    loadSensorSummaries();
+                    return;
+                }
+                showSensorSummaries(device, summaries);
+            });
+        });
+    }
+
+    private void showSensorSummaries(String device, Map<Sensor, SensorHistory.Summary> summaries) {
+        boolean selected = device != null && Objects.equals(device, Esp32Discovery.selectedDevice(this));
+        boolean attempted = selected && connection != null && device.equals(connection.deviceId)
+                && connection.attempted;
+        boolean connected = attempted && connection.connected && foodReadingTimeRemaining() > 0;
 
         for (StatCardHolder holder : mStatCardHolders) {
-            int mainColor = Color.parseColor(holder.colorHex);
-
-            if (!state.attempted) {
-                holder.tvStatus.setText("Connecting...");
-                holder.tvStatus.setTextColor(mainColor);
-                holder.tvValue.setText("No readings available");
-                continue;
-            }
-
-            if (mConnectionLost) {
-                if (!mHasReadings) {
-                    holder.tvStatus.setText("Unable to connect — no readings available");
-                    holder.tvStatus.setTextColor(Color.RED);
-                    holder.tvValue.setText("No readings available");
-                } else {
-                    holder.tvStatus.setText("Connection lost — readings outdated");
-                    holder.tvStatus.setTextColor(Color.RED);
-                    // Retain last reading value in tvValue
-                }
-                continue;
-            }
-
-            switch (holder.type) {
-                case "Moisture":
-                    if (Double.isNaN(state.humidity)) {
-                        holder.tvStatus.setText("Sensor reading unavailable");
-                        holder.tvStatus.setTextColor(Color.RED);
-                        holder.tvValue.setText("Reading unavailable");
-                    } else {
-                        holder.tvStatus.setText("Connected");
-                        holder.tvStatus.setTextColor(mainColor);
-                        holder.tvValue.setText(String.format(java.util.Locale.getDefault(), "%.1f %%", state.humidity));
-                    }
-                    break;
-                case "Freshness":
-                    if (state.tvoc < 0) {
-                        holder.tvStatus.setText("Sensor reading unavailable");
-                        holder.tvStatus.setTextColor(Color.RED);
-                        holder.tvValue.setText("Reading unavailable");
-                    } else {
-                        holder.tvStatus.setText("Connected");
-                        holder.tvStatus.setTextColor(mainColor);
-                        holder.tvValue.setText(state.tvoc + " ppb");
-                    }
-                    break;
-                case "Fermentation":
-                    if (state.eco2 < 0 || state.mq3Raw < 0) {
-                        holder.tvStatus.setText("Sensor reading unavailable");
-                        holder.tvStatus.setTextColor(Color.RED);
-                        holder.tvValue.setText("Reading unavailable");
-                    } else {
-                        holder.tvStatus.setText("Connected");
-                        holder.tvStatus.setTextColor(mainColor);
-                        holder.tvValue.setText("eCO2: " + state.eco2 + " ppm\nMQ-3: " + state.mq3Raw + " raw");
-                    }
-                    break;
-            }
+            SensorHistory.Summary summary = summaries.get(holder.sensor);
+            double latest = summary == null ? Double.NaN : summary.latest;
+            double average = summary == null ? Double.NaN : summary.average;
+            holder.tvValue.setText(formatReading(holder.sensor, latest));
+            holder.tvAverage.setText(formatReading(holder.sensor, average));
+            boolean valid = connected && holder.sensor.isValid(currentReading(holder.sensor));
+            String status;
+            if (device == null) status = "No ESP32 paired";
+            else if (!selected) status = "Device inactive — readings outdated";
+            else if (!attempted) status = Double.isFinite(latest) ? "Connecting… showing saved readings" : "Connecting…";
+            else if (!connected) status = "Connection lost — readings outdated";
+            else if (!valid) status = Double.isFinite(latest) ? "Sensor unavailable — last valid reading shown" : "Sensor reading unavailable";
+            else status = "Connected";
+            holder.tvStatus.setText(status);
+            holder.tvStatus.setTextColor(valid ? Color.parseColor(holder.colorHex) : Color.RED);
         }
+
+        SensorHistory.Summary temperature = summaries.get(Sensor.TEMPERATURE);
+        TextView temperatureView = findViewById(R.id.tvTempIcon);
+        temperatureView.setText(temperature == null || !Double.isFinite(temperature.latest)
+                ? "--°C" : String.format(Locale.getDefault(), "%.1f°C", temperature.latest));
+    }
+
+    private double currentReading(Sensor sensor) {
+        switch (sensor) {
+            case TEMPERATURE: return connection.temperature;
+            case HUMIDITY: return connection.humidity;
+            case TVOC: return connection.tvoc;
+            case ECO2: return connection.eco2;
+            case ALCOHOL: return connection.mq3Raw;
+            default: return Double.NaN;
+        }
+    }
+
+    private static String formatReading(Sensor sensor, double value) {
+        if (!Double.isFinite(value)) return "Unavailable";
+        return String.format(Locale.getDefault(), "%.1f %s", value, sensor.getUnit());
     }
 
     @Override
@@ -317,106 +354,68 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         loadAssignedItems();
     }
 
-    /**
-     * Builds a balanced, symmetric 2-column or adaptive stat grid displaying only
-     * the tracking parameters enabled for this device.
-     */
     private void setupStatGrid(boolean trackMoisture, boolean trackFreshness, boolean trackFermentation) {
         if (mLayoutStatGrid == null) return;
         mLayoutStatGrid.removeAllViews();
         mStatCardHolders.clear();
 
-        List<StatCardHolder> activeHolders = new ArrayList<>();
-
+        addSensorCard(Sensor.TEMPERATURE, "Temperature", "BME680", "#5286A0", R.drawable.moisture_icon);
         if (trackMoisture) {
-            activeHolders.add(createStatCardHolder("Moisture", "Humidity levels", "#7EC8E3", R.drawable.moisture_icon));
+            addSensorCard(Sensor.HUMIDITY, "Moisture", "Relative humidity", "#41778B", R.drawable.moisture_icon);
         }
         if (trackFreshness) {
-            activeHolders.add(createStatCardHolder("Freshness", "VOC levels", "#85B751", R.drawable.veggie_icon));
+            addSensorCard(Sensor.TVOC, "Freshness", "TVOC", "#507B30", R.drawable.veggie_icon);
         }
         if (trackFermentation) {
-            activeHolders.add(createStatCardHolder("Fermentation", "CO2 & ethanol", "#9D84B7", R.drawable.voc_icon));
+            addSensorCard(Sensor.ECO2, "eCO₂", "Fermentation", "#765E92", R.drawable.voc_icon);
+            addSensorCard(Sensor.ALCOHOL, "Alcohol (MQ-3)", "Fermentation", "#765E92", R.drawable.voc_icon);
         }
 
-        mStatCardHolders.addAll(activeHolders);
-
-        int total = activeHolders.size();
-        if (total == 0) return;
-
-        if (total == 1) {
-            LinearLayout row = createRowLayout();
-            View card = activeHolders.get(0).cardView;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-            card.setLayoutParams(lp);
-            row.addView(card);
-            mLayoutStatGrid.addView(row);
-        } else if (total == 2) {
-            LinearLayout row = createRowLayout();
-            for (int i = 0; i < 2; i++) {
-                View card = activeHolders.get(i).cardView;
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-                if (i == 0) lp.setMarginEnd(dpToPx(6));
-                else lp.setMarginStart(dpToPx(6));
-                card.setLayoutParams(lp);
-                row.addView(card);
-            }
-            mLayoutStatGrid.addView(row);
-        } else if (total == 3) {
-            // Row 1: 2 Cards side-by-side
-            LinearLayout row1 = createRowLayout();
-            for (int i = 0; i < 2; i++) {
-                View card = activeHolders.get(i).cardView;
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-                if (i == 0) lp.setMarginEnd(dpToPx(6));
-                else lp.setMarginStart(dpToPx(6));
-                card.setLayoutParams(lp);
-                row1.addView(card);
-            }
-            mLayoutStatGrid.addView(row1);
-
-            // Row 2: 1 Card centered / full-width
-            LinearLayout row2 = createRowLayout();
-            row2.setPadding(0, dpToPx(10), 0, 0);
-            View card = activeHolders.get(2).cardView;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-            card.setLayoutParams(lp);
-            row2.addView(card);
-            mLayoutStatGrid.addView(row2);
+        int gap = dpToPx(16);
+        android.content.res.Configuration configuration = getResources().getConfiguration();
+        // Allow room for both values and their labels at larger system font sizes.
+        int columns = configuration.screenWidthDp >= 365 * Math.max(1f, configuration.fontScale) ? 2 : 1;
+        for (int i = 0; i < mStatCardHolders.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = i == 0 ? 0 : gap;
+            mLayoutStatGrid.addView(row, rowParams);
+            boolean pair = columns == 2 && i + 1 < mStatCardHolders.size();
+            addCardToRow(row, mStatCardHolders.get(i).cardView, 0);
+            if (pair) addCardToRow(row, mStatCardHolders.get(i + 1).cardView, gap);
         }
     }
 
-    private LinearLayout createRowLayout() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
+    private void addCardToRow(LinearLayout row, View card, int startMargin) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        params.setMarginStart(startMargin);
+        row.addView(card, params);
     }
 
-    private StatCardHolder createStatCardHolder(String title, String subtitle, String colorHex, int iconResId) {
+    private void addSensorCard(Sensor sensor, String title, String subtitle, String colorHex, int iconResId) {
         View cardView = LayoutInflater.from(this).inflate(R.layout.item_stat_card, mLayoutStatGrid, false);
-
         StatCardHolder holder = new StatCardHolder();
-        holder.type = title;
+        holder.sensor = sensor;
         holder.cardView = cardView;
-        holder.ivIcon = cardView.findViewById(R.id.ivTrackerIcon);
-        holder.tvTitle = cardView.findViewById(R.id.tvTrackingTitle);
-        holder.tvSubtitle = cardView.findViewById(R.id.tvTrackingSubtitle);
         holder.tvStatus = cardView.findViewById(R.id.tvStatusLabel);
         holder.tvValue = cardView.findViewById(R.id.tvSensorValue);
+        holder.tvAverage = cardView.findViewById(R.id.tvSensorAverage);
         holder.colorHex = colorHex;
 
         int color = Color.parseColor(colorHex);
-        holder.tvTitle.setText("Tracking: " + title);
-        holder.tvSubtitle.setText(subtitle);
-        holder.ivIcon.setImageResource(iconResId);
-        holder.ivIcon.setColorFilter(color);
+        TextView titleView = cardView.findViewById(R.id.tvTrackingTitle);
+        TextView subtitleView = cardView.findViewById(R.id.tvTrackingSubtitle);
+        ImageView icon = cardView.findViewById(R.id.ivTrackerIcon);
+        titleView.setText(title);
+        subtitleView.setText(subtitle);
+        icon.setImageResource(iconResId);
+        icon.setColorFilter(color);
         holder.tvStatus.setTextColor(color);
-        holder.tvStatus.setText("Connecting...");
-        holder.tvValue.setText("No readings available");
-
-        return holder;
+        cardView.setOnClickListener(v -> historyDialog = SensorHistoryDialog.show(this,
+                Esp32Discovery.deviceForFridge(this, mDeviceName), sensor, () -> historyDialog = null));
+        mStatCardHolders.add(holder);
     }
 
     private int dpToPx(int dp) {
@@ -481,11 +480,9 @@ public class DeviceTrackerActivity extends AppCompatActivity {
 
     // --- STAT CARD HOLDER CLASS ---
     static class StatCardHolder {
-        String type;
+        Sensor sensor;
         View cardView;
-        ImageView ivIcon;
-        TextView tvTitle;
-        TextView tvSubtitle;
+        TextView tvAverage;
         TextView tvStatus;
         TextView tvValue;
         String colorHex;

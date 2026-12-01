@@ -27,6 +27,7 @@ import android.graphics.Color;
 
 import com.example.coen390.fridgefriends.SensorMonitoringService;
 import com.example.coen390.fridgefriends.MonitoringState;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
 import com.example.coen390.fridgefriends.R;
 
 import android.Manifest;
@@ -351,7 +352,14 @@ public class MainActivity extends AppCompatActivity {
 
             String status;
             boolean warning = false;
-            if (monitoringState == null || !monitoringState.attempted)
+            String sensorDevice = Esp32Discovery.deviceForFridge(MainActivity.this, item.name);
+            if (sensorDevice != null && !sensorDevice.equals(Esp32Discovery.selectedDevice(MainActivity.this)))
+            {
+                warning = true;
+                status = "Device inactive — readings outdated";
+            }
+            else if (monitoringState == null || !monitoringState.attempted
+                    || !java.util.Objects.equals(sensorDevice, monitoringState.deviceId))
             {
                 status = "Connecting...";
             }
