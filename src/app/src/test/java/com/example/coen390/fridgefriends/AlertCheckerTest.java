@@ -25,14 +25,14 @@ public class AlertCheckerTest {
         checker = new AlertChecker();
     }
 
-    //SIM-1.3 TEMP-05: temperature goes to 6 °C at minute 10 -> alert at minute 12
+    //SIM-1.3 TEMP-05: temperature goes to 8 °C at minute 10 -> alert at minute 12
     @Test
     public void sustainedWarmingAlertsAfterTwoMinutes() {
         checker.check("Device 1", Sensor.TEMPERATURE, 3.0, 9 * MINUTE, 9 * MINUTE);
 
-        AlertChecker.Result result10 = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 10 * MINUTE, 10 * MINUTE);
-        AlertChecker.Result result11 = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 11 * MINUTE, 11 * MINUTE);
-        AlertChecker.Result result12 = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 12 * MINUTE, 12 * MINUTE);
+        AlertChecker.Result result10 = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 10 * MINUTE, 10 * MINUTE);
+        AlertChecker.Result result11 = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 11 * MINUTE, 11 * MINUTE);
+        AlertChecker.Result result12 = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 12 * MINUTE, 12 * MINUTE);
 
         assertEquals(AlertChecker.Result.WAITING, result10);
         assertEquals(AlertChecker.Result.WAITING, result11);
@@ -52,24 +52,24 @@ public class AlertCheckerTest {
     //Once started, the alert does not start again while it is still on
     @Test
     public void alertStartsOnlyOnce() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
 
-        AlertChecker.Result result = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 3 * MINUTE, 3 * MINUTE);
+        AlertChecker.Result result = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 3 * MINUTE, 3 * MINUTE);
 
         assertEquals(AlertChecker.Result.ALERT_ACTIVE, result);
     }
 
-    //Alert ends only at the clear value (3.5), not just below the limit (4.0)
+    //Alert ends only at the clear value (6.5), not just below the limit (7.0)
     @Test
     public void alertClearsOnlyAtClearValue() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
 
-        AlertChecker.Result gapResult = checker.check("Device 1", Sensor.TEMPERATURE, 3.8, 3 * MINUTE, 3 * MINUTE);
-        AlertChecker.Result clearResult = checker.check("Device 1", Sensor.TEMPERATURE, 3.4, 4 * MINUTE, 4 * MINUTE);
+        AlertChecker.Result gapResult = checker.check("Device 1", Sensor.TEMPERATURE, 6.8, 3 * MINUTE, 3 * MINUTE);
+        AlertChecker.Result clearResult = checker.check("Device 1", Sensor.TEMPERATURE, 6.4, 4 * MINUTE, 4 * MINUTE);
 
         assertEquals(AlertChecker.Result.ALERT_ACTIVE, gapResult);
         assertEquals(AlertChecker.Result.ALERT_CLEARED, clearResult);
@@ -78,10 +78,10 @@ public class AlertCheckerTest {
     //A missing reading restarts the 2-min wait
     @Test
     public void missingReadingRestartsWait() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
         checker.check("Device 1", Sensor.TEMPERATURE, Double.NaN, 2 * MINUTE, 2 * MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 3 * MINUTE, 3 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 3 * MINUTE, 3 * MINUTE);
 
         assertFalse(checker.isAlertActive("Device 1", Sensor.TEMPERATURE));
     }
@@ -89,9 +89,9 @@ public class AlertCheckerTest {
     //A missing reading does not end an active alert
     @Test
     public void missingReadingKeepsAlertOn() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
         checker.check("Device 1", Sensor.TEMPERATURE, Double.NaN, 3 * MINUTE, 3 * MINUTE);
 
         assertTrue(checker.isAlertActive("Device 1", Sensor.TEMPERATURE));
@@ -100,7 +100,7 @@ public class AlertCheckerTest {
     //A reading older than 2 min is ignored
     @Test
     public void outdatedReadingIsIgnored() {
-        AlertChecker.Result result = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 5 * MINUTE);
+        AlertChecker.Result result = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 5 * MINUTE);
 
         assertEquals(AlertChecker.Result.IGNORED, result);
     }
@@ -120,9 +120,9 @@ public class AlertCheckerTest {
     //Removing a device forgets its alerts
     @Test
     public void removeDeviceForgetsAlerts() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
 
         checker.removeDevice("Device 1");
 
@@ -142,17 +142,17 @@ public class AlertCheckerTest {
     @Test
     public void newAlertAfterBackToNormal() {
         //first problem: alert starts at minute 2
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        AlertChecker.Result first = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        AlertChecker.Result first = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
 
         //back to normal
         AlertChecker.Result cleared = checker.check("Device 1", Sensor.TEMPERATURE, 3.0, 3 * MINUTE, 3 * MINUTE);
 
         //second problem: needs 2 new minutes, then alerts again
-        AlertChecker.Result waiting = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 4 * MINUTE, 4 * MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 5 * MINUTE, 5 * MINUTE);
-        AlertChecker.Result second = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 6 * MINUTE, 6 * MINUTE);
+        AlertChecker.Result waiting = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 4 * MINUTE, 4 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 5 * MINUTE, 5 * MINUTE);
+        AlertChecker.Result second = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 6 * MINUTE, 6 * MINUTE);
 
         assertEquals(AlertChecker.Result.ALERT_STARTED, first);
         assertEquals(AlertChecker.Result.ALERT_CLEARED, cleared);
@@ -160,17 +160,17 @@ public class AlertCheckerTest {
         assertEquals(AlertChecker.Result.ALERT_STARTED, second);
     }
 
-    //ALERT-1.4: staying in the gap zone (between 3.5 and 4.0) does not allow a new alert
+    //ALERT-1.4: staying in the gap zone (between 6.5 and 7.0) does not allow a new alert
     @Test
     public void noNewAlertWithoutGoingBackToNormal() {
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 0, 0);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, MINUTE, MINUTE);
-        checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 2 * MINUTE, 2 * MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 0, 0);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, MINUTE, MINUTE);
+        checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 2 * MINUTE, 2 * MINUTE);
 
-        //dips to 3.8 (not back to normal), then goes bad again
-        checker.check("Device 1", Sensor.TEMPERATURE, 3.8, 3 * MINUTE, 3 * MINUTE);
-        AlertChecker.Result result4 = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 4 * MINUTE, 4 * MINUTE);
-        AlertChecker.Result result6 = checker.check("Device 1", Sensor.TEMPERATURE, 6.0, 6 * MINUTE, 6 * MINUTE);
+        //dips to 6.8 (not back to normal), then goes bad again
+        checker.check("Device 1", Sensor.TEMPERATURE, 6.8, 3 * MINUTE, 3 * MINUTE);
+        AlertChecker.Result result4 = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 4 * MINUTE, 4 * MINUTE);
+        AlertChecker.Result result6 = checker.check("Device 1", Sensor.TEMPERATURE, 8.0, 6 * MINUTE, 6 * MINUTE);
 
         assertEquals(AlertChecker.Result.ALERT_ACTIVE, result4);
         assertEquals(AlertChecker.Result.ALERT_ACTIVE, result6);

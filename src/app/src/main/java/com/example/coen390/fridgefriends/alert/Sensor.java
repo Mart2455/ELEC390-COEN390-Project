@@ -4,12 +4,13 @@ package com.example.coen390.fridgefriends.alert;
 //DONT FORGET TO CHANGE THEM WHEN WE DECIDE FINAL VALUES
 public enum Sensor {
     //name, unit, min, max, alert if above, limit, clear
-    TEMPERATURE("Temperature", "°C", -40, 85, true, 4.0, 3.5),
+    TEMPERATURE("Temperature", "°C", -40, 85, true, 7, 6.5),
     HUMIDITY("Humidity", "%", 0, 100, true, 85, 80),
     GAS_RESISTANCE("Gas resistance", "kΩ", 0, Double.MAX_VALUE, false, 50, 60),
-    ECO2("eCO2", "ppm", 400, 8192, true, 7000, 5000),
-    TVOC("TVOC", "ppb", 0, 1187, true, 1000, 700),
+    ECO2("eCO2", "ppm", 400, 8192, true, 6000, 5000),
+    TVOC("TVOC", "ppb", 0, 1187, true, 750, 650),
     ALCOHOL("Alcohol (MQ-3)", "raw", 0, 4095, true, 1400, 1370);
+
 
     private final String sensorName;
     private final String unit;
