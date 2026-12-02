@@ -258,12 +258,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             SQLiteDatabase db = getWritableDatabase();
             db.beginTransaction();
             try {
-                java.util.Set<String> prefNames = new java.util.HashSet<>();
                 for (int i = 0; i < array.length(); i++) {
                     JSONObject obj = array.getJSONObject(i);
                     GroceryItem item = GroceryItem.fromJSON(obj);
                     if (item.getName() == null || item.getName().trim().isEmpty()) continue;
-                    prefNames.add(item.getName());
 
                     ContentValues values = new ContentValues();
                     values.put(COLUMN_NAME, item.getName());
@@ -287,13 +285,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     if (updated == 0) {
                         long newId = db.insert(TABLE_GROCERY_ITEMS, null, values);
                         if (newId > 0) item.setId(newId);
-                    }
-                }
-
-                List<GroceryItem> dbItems = getAllGroceryItems();
-                for (GroceryItem dbItem : dbItems) {
-                    if (!prefNames.contains(dbItem.getName())) {
-                        db.delete(TABLE_GROCERY_ITEMS, COLUMN_ID + " = ?", new String[]{String.valueOf(dbItem.getId())});
                     }
                 }
 
