@@ -11,6 +11,15 @@
     android:outlineSpotShadowColor="#15000000"
     android:padding="8dp">
 
+    <!-- Red Warning Indicator Bar for Expired Item -->
+    <View
+        android:id="@+id/vExpiredBarItem"
+        android:layout_width="5dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="6dp"
+        android:background="#D32F2F"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/imgTrackedItemPhoto"
         android:layout_width="32dp"

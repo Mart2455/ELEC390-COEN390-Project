@@ -473,6 +473,8 @@ public class NewItemActivity extends AppCompatActivity {
             e.printStackTrace();
         }
 
+        mDatabaseHelper.syncFromSharedPreferences();
+
         Intent intent = new Intent(this, GroceryListActivity.class);
         intent.putExtra("OPEN_OWNED_TAB", isOwned);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);

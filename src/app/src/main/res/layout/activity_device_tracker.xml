@@ -57,7 +57,31 @@
             android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="16dp"
-            android:paddingBottom="90dp">
+            android:paddingBottom="130dp">
+
+            <!-- Red Warning Bar Banner for Tracker Page -->
+            <LinearLayout
+                android:id="@+id/layoutWarningBarTracker"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_pill_dark"
+                android:backgroundTint="#D32F2F"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:paddingHorizontal="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvWarningBarTracker"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/quicksand"
+                    android:text="⚠️ WARNING: Expired or Spoiled Food Present"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
