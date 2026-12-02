@@ -5,6 +5,8 @@ import android.content.Context;
 import android.os.SystemClock;
 import android.util.Log;
 
+import com.example.coen390.fridgefriends.controller.SensorHistory;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -47,7 +49,7 @@ public class ESP32Receiver
     // ==============================
     // SENSOR REQUEST
     // ==============================
-    public static void receiveData(Context context, ReceiveCallback callback)
+    public static void receiveData(Context context, String name, ReceiveCallback callback)
     {
 
         new Thread(() -> {
@@ -58,7 +60,6 @@ public class ESP32Receiver
 
             try
             {
-                String name = Esp32Discovery.selectedDevice(context);
                 if (name == null) {
                     return;
                 }
@@ -107,11 +108,17 @@ public class ESP32Receiver
                 pressure = data.optDouble("pressure", Double.NaN);
                 gasResistance = data.optDouble("gasResistance", Double.NaN);
 
-                eco2 = data.optInt("eco2", -1);
-                tvoc = data.optInt("tvoc", -1);
-                mq3Raw = data.optInt("mq3Raw", -1);
+                eco2 = integerReading(data, "eco2");
+                tvoc = integerReading(data, "tvoc");
+                mq3Raw = integerReading(data, "mq3Raw");
 
                 success = true;
+                try {
+                    SensorHistory.get(context).record(name, System.currentTimeMillis(), temperature,
+                            humidity, tvoc, eco2, mq3Raw, gasResistance, pressure);
+                } catch (android.database.SQLException error) {
+                    Log.e(TAG, "Unable to save sensor history", error);
+                }
                 // Testing purposes always show the data here
                 Log.d(TAG, "Temperature: " + temperature + " C");
                 Log.d(TAG, "Humidity: " + humidity + " %");
@@ -152,6 +159,11 @@ public class ESP32Receiver
     public interface ReceiveCallback
     {
         void onComplete(boolean success);
+    }
+
+    private static int integerReading(JSONObject data, String key) {
+        double value = data.optDouble(key, Double.NaN);
+        return value >= 0 && value <= Integer.MAX_VALUE && value == Math.rint(value) ? (int) value : -1;
     }
 
     public static double getTemperature()

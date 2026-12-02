@@ -30,8 +30,32 @@ public final class Esp32Discovery {
         return prefs(context).getString(DEVICE_NAME, null);
     }
 
+    /** Older fridge profiles used the shared pairing until a profile was bound. */
+    public static String deviceForFridge(Context context, String fridge) {
+        return prefs(context).getString("fridge:" + fridge, selectedDevice(context));
+    }
+
+    public static void bindFridge(Context context, String fridge, boolean newProfile) {
+        String key = "fridge:" + fridge;
+        if (newProfile || !prefs(context).contains(key)) {
+            prefs(context).edit().putString(key, selectedDevice(context)).apply();
+        }
+    }
+
     public static void selectDevice(Context context, String name) {
-        prefs(context).edit().putString(DEVICE_NAME, name).apply();
+        SharedPreferences pairing = prefs(context);
+        String previous = selectedDevice(context);
+        SharedPreferences.Editor editor = pairing.edit();
+        if (previous != null && !previous.equals(name)) {
+            SharedPreferences profiles = context.getSharedPreferences("DevicePrefs", Context.MODE_PRIVATE);
+            for (String fridge : new String[]{"Device 1", "Device 2", "Device 3"}) {
+                String key = "fridge:" + fridge;
+                if (profiles.getBoolean(fridge + "_added", false) && !pairing.contains(key)) {
+                    editor.putString(key, previous);
+                }
+            }
+        }
+        editor.putString(DEVICE_NAME, name).apply();
     }
 
     // ==============================

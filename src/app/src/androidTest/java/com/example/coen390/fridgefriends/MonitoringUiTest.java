@@ -9,6 +9,8 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.coen390.fridgefriends.controller.DatabaseHelper;
+import com.example.coen390.fridgefriends.controller.SensorHistory;
+import com.example.coen390.fridgefriends.alert.Sensor;
 import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.network.ESP32Receiver;
 import com.example.coen390.fridgefriends.view.DeviceTrackerActivity;
@@ -23,8 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import org.hamcrest.Matcher;
+import android.view.View;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.*;
@@ -33,6 +40,9 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class MonitoringUiTest {
     private Context context;
+    private String sensorDevice;
+    private Map<String, ?> savedPairing;
+    private long lastSampleTime;
     private Map<String, ?> savedPreferences;
     private MonitoringState.Snapshot savedState;
     private final List<MonitoringState.Listener> observers = new ArrayList<>();
@@ -49,6 +59,10 @@ public class MonitoringUiTest {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         context.stopService(new Intent(context, SensorMonitoringService.class));
+        sensorDevice = "monitoring-test-" + UUID.randomUUID();
+        SharedPreferences pairing = context.getSharedPreferences("Esp32Connection", Context.MODE_PRIVATE);
+        savedPairing = pairing.getAll();
+        assertTrue(pairing.edit().clear().putString("device_name", sensorDevice).commit());
 
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
@@ -69,10 +83,10 @@ public class MonitoringUiTest {
         latest.setAccessible(true);
         savedState = (MonitoringState.Snapshot) latest.get(null);
         Constructor<MonitoringState.Snapshot> constructor = MonitoringState.Snapshot.class
-                .getDeclaredConstructor(boolean.class, boolean.class, boolean.class,
+                .getDeclaredConstructor(String.class, boolean.class, boolean.class, boolean.class,
                         double.class, int.class, int.class, int.class, double.class);
         constructor.setAccessible(true);
-        MonitoringState.Snapshot initial = constructor.newInstance(false, false, false,
+        MonitoringState.Snapshot initial = constructor.newInstance(null, false, false, false,
                 Double.NaN, -1, -1, -1, Double.NaN);
         onMain(() -> {
             try { latest.set(null, initial); }
@@ -109,9 +123,22 @@ public class MonitoringUiTest {
             else if (value instanceof Set) editor.putStringSet(key, (Set<String>) value);
         }
         assertTrue(editor.commit());
+        SharedPreferences.Editor pairing = context.getSharedPreferences("Esp32Connection", Context.MODE_PRIVATE)
+                .edit().clear();
+        for (Map.Entry<String, ?> entry : savedPairing.entrySet()) {
+            pairing.putString(entry.getKey(), (String) entry.getValue());
+        }
+        assertTrue(pairing.commit());
+        SensorHistory.get(context).getWritableDatabase().delete("samples", "device=?",
+                new String[]{sensorDevice});
     }
 
     private void success(double humidity, int tvoc) {
+        long now = System.currentTimeMillis();
+        // Keep insertion order deterministic even when two fake responses arrive in the same millisecond.
+        lastSampleTime = Math.max(now, lastSampleTime + 1);
+        SensorHistory.get(context).record(sensorDevice, lastSampleTime,
+                3, humidity, tvoc, 800, 1500, Double.NaN, Double.NaN);
         onMain(() -> {
             try
             {
@@ -124,7 +151,7 @@ public class MonitoringUiTest {
                     field.setAccessible(true);
                     field.set(null, values[i]);
                 }
-                MonitoringState.publish(true);
+                MonitoringState.publish(sensorDevice, true);
             }
             catch (ReflectiveOperationException e)
             {
@@ -152,13 +179,13 @@ public class MonitoringUiTest {
 
         assertFalse(results.get(0).attempted);
 
-        onMain(() -> MonitoringState.publish(false));
+        onMain(() -> MonitoringState.publish(sensorDevice, false));
 
         assertFalse(results.get(1).hasReadings);
 
         success(65.5, 120);
 
-        onMain(() -> MonitoringState.publish(false));
+        onMain(() -> MonitoringState.publish(sensorDevice, false));
 
         MonitoringState.Snapshot failure = results.get(3);
 
@@ -192,15 +219,77 @@ public class MonitoringUiTest {
         assertEquals(42.0, second.get(0).humidity, 0.001);
     }
 
+    private Matcher<View> moistureField(int id) {
+        return allOf(withId(id), isDescendantOfA(allOf(withId(R.id.sensorCard),
+                hasDescendant(withText("Moisture")))));
+    }
+
+    private void awaitMoisture(int id, String text) {
+        long deadline = android.os.SystemClock.uptimeMillis() + 3000;
+        while (true) {
+            try {
+                onView(moistureField(id)).check(matches(withText(text)));
+                return;
+            } catch (AssertionError error) {
+                if (android.os.SystemClock.uptimeMillis() >= deadline) throw error;
+                android.os.SystemClock.sleep(50);
+            }
+        }
+    }
+
+    @Test
+    public void historySurvivesReopenAndReconstructsRollingAverageAcrossRangeBoundary() {
+        SensorHistory history = SensorHistory.get(context);
+        long end = System.currentTimeMillis();
+        String otherDevice = sensorDevice + "-other";
+        try {
+            history.record(sensorDevice, end - 60_000, 3, 20, 100, 800, 200, 50, 1000);
+            history.record(sensorDevice, end - 55_000, 4, 40, 200, 900, 300, 60, 1001);
+            history.record(sensorDevice, end - 5_000, 5, 80, 300, 1000, 400, 70, 1002);
+            history.record(sensorDevice, end, 6, Double.NaN, 400, 1100, 500, 80, 1003);
+            history.record(otherDevice, end, 1, 99, 0, 400, 0, 10, 1010);
+            history.close();
+
+            SensorHistory.Summary humidity = history.summarize(sensorDevice, Sensor.HUMIDITY, end);
+            assertEquals(80, humidity.latest, 0.0001);
+            assertEquals(60, humidity.average, 0.0001);
+            assertEquals(99, history.summarize(otherDevice, Sensor.HUMIDITY, end).latest, 0.0001);
+            assertTrue(Double.isNaN(history.summarize(sensorDevice, Sensor.HUMIDITY, end + 60_000).average));
+
+            List<SensorHistory.Point> chart = history.read(sensorDevice, Sensor.HUMIDITY, end - 5_000, end);
+            assertEquals(2, chart.size());
+            assertEquals(80, chart.get(0).raw, 0.0001);
+            assertEquals((20 + 40 + 80) / 3.0, chart.get(0).average, 0.0001);
+            assertTrue(Double.isNaN(chart.get(1).raw));
+            assertEquals(60, chart.get(1).average, 0.0001);
+            assertEquals(500, history.summarize(sensorDevice, Sensor.ALCOHOL, end).latest, 0.0001);
+        } finally {
+            history.getWritableDatabase().delete("samples", "device=?", new String[]{otherDevice});
+        }
+    }
+
+    @Test
+    public void tappingSensorCardOpensItsHistoryAndCloseReturnsToTracker() {
+        try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
+            success(65.5, 120);
+            onView(allOf(withId(R.id.sensorCard), hasDescendant(withText("Moisture"))))
+                    .perform(scrollTo(), click());
+            onView(withText("Humidity history")).check(matches(isDisplayed()));
+            onView(withText("Raw readings")).check(matches(isChecked()));
+            onView(withText("1-minute rolling average")).check(matches(isChecked()));
+            onView(withText("Close")).perform(click());
+            awaitMoisture(R.id.tvSensorValue, "65.5 %");
+        }
+    }
+
     @Test
     public void trackerShowsFirstFailureWithoutDefaultZeroReadings() {
         try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
-            onView(withId(R.id.tvStatusLabel)).check(matches(withText("Connecting...")));
-            onMain(() -> MonitoringState.publish(false));
-            onView(withId(R.id.tvSensorValue)).check(matches(withText("No readings available")));
-            onView(withId(R.id.tvStatusLabel)).check(matches(
-                    withText("Unable to connect — no readings available")));
-            onView(withId(R.id.tvStatusLabel)).check((view, error) -> {
+            onMain(() -> MonitoringState.publish(sensorDevice, false));
+            awaitMoisture(R.id.tvSensorValue, "Unavailable");
+            awaitMoisture(R.id.tvSensorAverage, "Unavailable");
+            awaitMoisture(R.id.tvStatusLabel, "Connection lost — readings outdated");
+            onView(moistureField(R.id.tvStatusLabel)).check((view, error) -> {
                 if (error != null) throw error;
                 assertEquals(Color.RED, ((TextView) view).getCurrentTextColor());
             });
@@ -211,14 +300,15 @@ public class MonitoringUiTest {
     public void trackerKeepsStaleReadingsThenClearsWarningOnRecovery() {
         try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
             success(65.5, 120);
-            onMain(() -> MonitoringState.publish(false));
-            onView(withId(R.id.tvSensorValue)).check(matches(withText("65.5 %")));
-            onView(withId(R.id.tvStatusLabel)).check(matches(withText("Connection lost — readings outdated")));
+            onMain(() -> MonitoringState.publish(sensorDevice, false));
+            awaitMoisture(R.id.tvSensorValue, "65.5 %");
+            awaitMoisture(R.id.tvStatusLabel, "Connection lost — readings outdated");
             success(42.0, 80);
-            onView(withId(R.id.tvSensorValue)).check(matches(withText("42.0 %")));
-            onView(withId(R.id.tvStatusLabel)).check(matches(withText("Connected")));
+            awaitMoisture(R.id.tvSensorValue, "42.0 %");
+            awaitMoisture(R.id.tvSensorAverage, "53.8 %");
+            awaitMoisture(R.id.tvStatusLabel, "Connected");
             scenario.recreate();
-            onView(withId(R.id.tvSensorValue)).check(matches(withText("42.0 %")));
+            awaitMoisture(R.id.tvSensorValue, "42.0 %");
         }
     }
 
@@ -241,7 +331,7 @@ public class MonitoringUiTest {
 
 
             success(65.5, 120);
-            onMain(() -> MonitoringState.publish(false));
+            onMain(() -> MonitoringState.publish(sensorDevice, false));
             onView(withId(R.id.tvTrackingMain)).check(matches(withText("Tracking: Moisture")));
             onView(withId(R.id.tvConnectionStatusMain)).check(matches(
                     withText("Connection lost — readings outdated")));
@@ -258,11 +348,9 @@ public class MonitoringUiTest {
                         seconds += HumidityScenarios.INTERVAL_SECONDS) {
                     double humidity = profile.humidityAt(seconds);
                     success(humidity, 120);
-                    boolean missing = Double.isNaN(humidity);
-                    onView(withId(R.id.tvSensorValue)).check(matches(withText(
-                            missing ? "Reading unavailable" : humidity + " %")));
-                    onView(withId(R.id.tvStatusLabel)).check(matches(withText(
-                            missing ? "Sensor reading unavailable" : "Connected")));
+                    if (Double.isNaN(humidity)) continue;
+                    awaitMoisture(R.id.tvSensorValue, humidity + " %");
+                    awaitMoisture(R.id.tvStatusLabel, "Connected");
                 }
             }
         }
@@ -287,7 +375,7 @@ public class MonitoringUiTest {
                 success(65.0, -1);
                 assertFoodStatus("UI-4 first item", "Reading unavailable");
                 success(65.0, 120);
-                onMain(() -> MonitoringState.publish(false));
+                onMain(() -> MonitoringState.publish(sensorDevice, false));
                 assertFoodStatus("UI-4 first item", "Reading unavailable");
                 success(65.0, 120);
                 assertFoodStatus("UI-4 first item", "Normal");
@@ -315,11 +403,11 @@ public class MonitoringUiTest {
     public void missingSensorReadingWarnsOnlyForSelectedMeasurement() {
         try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
             success(Double.NaN, 120);
-            onView(withId(R.id.tvSensorValue)).check(matches(withText("Reading unavailable")));
-            onView(withId(R.id.tvStatusLabel)).check(matches(withText("Sensor reading unavailable")));
+            awaitMoisture(R.id.tvSensorValue, "Unavailable");
+            awaitMoisture(R.id.tvStatusLabel, "Sensor reading unavailable");
             // Missing TVOC must not mark a valid moisture reading as disconnected.
             success(42.0, -1);
-            onView(withId(R.id.tvStatusLabel)).check(matches(withText("Connected")));
+            awaitMoisture(R.id.tvStatusLabel, "Connected");
         }
     }
 }

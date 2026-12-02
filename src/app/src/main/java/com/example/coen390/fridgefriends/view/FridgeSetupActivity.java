@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.coen390.fridgefriends.R;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
 import com.example.coen390.fridgefriends.SensorMonitoringService;
 
 public class FridgeSetupActivity extends AppCompatActivity {
@@ -170,6 +171,7 @@ public class FridgeSetupActivity extends AppCompatActivity {
 
             // Save device to SharedPreferences so it doesn't appear in AddDeviceActivity again
             SharedPreferences.Editor editor = prefs.edit();
+            Esp32Discovery.bindFridge(this, deviceName, !isAdded);
             editor.putBoolean(deviceName + "_added", true);
             editor.putInt(deviceName + "_icon", selectedIconResId);
             if (selectedIconName != null && !selectedIconName.isEmpty()) {

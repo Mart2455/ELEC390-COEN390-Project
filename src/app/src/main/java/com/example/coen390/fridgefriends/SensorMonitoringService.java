@@ -14,6 +14,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 
 import com.example.coen390.fridgefriends.network.ESP32Receiver;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
 
 import android.content.SharedPreferences;
 import com.example.coen390.fridgefriends.alert.AlertChecker;
@@ -48,7 +49,8 @@ public class SensorMonitoringService extends Service
             if (!monitoring)
                 return;
 
-            ESP32Receiver.receiveData(getApplicationContext(), success -> {
+            String deviceId = Esp32Discovery.selectedDevice(getApplicationContext());
+            ESP32Receiver.receiveData(getApplicationContext(), deviceId, success -> {
 
                 if (success) {
                     Log.d("SensorMonitoring",
@@ -62,13 +64,13 @@ public class SensorMonitoringService extends Service
                 handler.post(() -> {
                     if (monitoring)
                     {
-                        MonitoringState.publish(success);
+                        MonitoringState.publish(deviceId, success);
 
                         //check the new reading for every added device
                         if (success)
-                            checkAlerts();
+                            checkAlerts(deviceId);
 
-                        handler.postDelayed(this, 5000);
+                        handler.postDelayed(this, MonitoringState.POLL_INTERVAL_MS);
                     }
                 });
             });
@@ -92,19 +94,6 @@ public class SensorMonitoringService extends Service
         startForeground(1, notification);
 
 
-        // Call happens once, need to make this inside a loop run
-//        ESP32Receiver.receiveData(() -> {
-//            double humidity = ESP32Receiver.getHumidity();
-//            int tvoc = ESP32Receiver.getTvoc();
-//            int eco2 = ESP32Receiver.getEco2();
-//            int mq3Raw = ESP32Receiver.getMq3Raw();
-//
-//            Log.d("SensorMonitoring",
-//                    "Humidity: " + humidity
-//                            + ", TVOC: " + tvoc
-//                            + ", eCO2: " + eco2
-//                            + ", MQ3: " + mq3Raw);
-//        });
         // Start one polling loop, even if Save is pressed again.
         if (!monitoring)
         {
@@ -146,13 +135,14 @@ public class SensorMonitoringService extends Service
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
-    private void checkAlerts() {
+    private void checkAlerts(String deviceId) {
         SharedPreferences prefs = getSharedPreferences("DevicePrefs", MODE_PRIVATE);
         long now = System.currentTimeMillis();
 
         for (String device : DEVICES) {
             //if a device is removed, forget its alert
-            if (!prefs.getBoolean(device + "_added", false)) {
+            if (!prefs.getBoolean(device + "_added", false)
+                    || !deviceId.equals(Esp32Discovery.deviceForFridge(this, device))) {
                 alertChecker.removeDevice(device);
                 continue;
             }
