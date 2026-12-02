@@ -13,6 +13,32 @@
     android:outlineAmbientShadowColor="#20000000"
     android:outlineSpotShadowColor="#15000000">
 
+    <!-- Prominent Red Warning Bar Banner for Expired / Spoiled Food -->
+    <LinearLayout
+        android:id="@+id/layoutWarningBarMain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_pill_dark"
+        android:backgroundTint="#D32F2F"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:paddingHorizontal="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvWarningBarMain"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/quicksand"
+            android:singleLine="true"
+            android:text="⚠️ SPOILED"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- 1. Device Name on Top -->
     <TextView
         android:id="@+id/tvDeviceNameMain"

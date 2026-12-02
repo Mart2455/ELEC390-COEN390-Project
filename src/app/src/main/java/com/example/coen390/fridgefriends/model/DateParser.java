@@ -13,6 +13,14 @@ public class DateParser {
         return null;
     }
 
+    public static boolean isExpired(String expiryStr) {
+        if (expiryStr == null || expiryStr.trim().isEmpty() || expiryStr.equalsIgnoreCase("no expiration")) {
+            return false;
+        }
+        int days = getDaysUntilExpiry(expiryStr);
+        return days < 0;
+    }
+
     public static String formatDisplayDate(String dateStr) {
         if (dateStr == null || dateStr.trim().isEmpty()) return "No expiration";
         String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};

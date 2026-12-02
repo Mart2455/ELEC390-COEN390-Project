@@ -386,6 +386,12 @@ public class MainActivity extends AppCompatActivity {
             holder.tvConnectionStatusMain.setTextColor(
                     warning ? Color.RED : Color.parseColor("#777777"));
 
+            boolean hasExpiredOrSpoiled = com.example.coen390.fridgefriends.model.FoodStatus
+                    .isDeviceExpiredOrSpoiled(MainActivity.this, item.name, monitoringState);
+            if (holder.layoutWarningBarMain != null) {
+                holder.layoutWarningBarMain.setVisibility(hasExpiredOrSpoiled ? View.VISIBLE : View.GONE);
+            }
+
             holder.itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(MainActivity.this, DeviceTrackerActivity.class);
                 intent.putExtra("device_name", item.name);
@@ -406,12 +412,15 @@ public class MainActivity extends AppCompatActivity {
         class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvDeviceNameMain, tvTrackingMain, tvConnectionStatusMain;
             ImageView ivDeviceIconMain;
+            View layoutWarningBarMain;
+
             ViewHolder(View itemView) {
                 super(itemView);
                 tvDeviceNameMain = itemView.findViewById(R.id.tvDeviceNameMain);
                 tvTrackingMain = itemView.findViewById(R.id.tvTrackingMain);
                 tvConnectionStatusMain = itemView.findViewById(R.id.tvConnectionStatusMain);
                 ivDeviceIconMain = itemView.findViewById(R.id.ivDeviceIconMain);
+                layoutWarningBarMain = itemView.findViewById(R.id.layoutWarningBarMain);
             }
         }
     }

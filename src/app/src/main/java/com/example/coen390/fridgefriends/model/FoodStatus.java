@@ -1,6 +1,11 @@
 package com.example.coen390.fridgefriends.model;
 
+import android.content.Context;
+import com.example.coen390.fridgefriends.MonitoringState;
 import com.example.coen390.fridgefriends.alert.Sensor;
+import com.example.coen390.fridgefriends.controller.DatabaseHelper;
+import com.example.coen390.fridgefriends.network.Esp32Discovery;
+import java.util.List;
 
 /** Prototype food status rules for the app's single sensor endpoint. */
 public enum FoodStatus {
@@ -21,5 +26,27 @@ public enum FoodStatus {
             return CHECK_FOOD;
         }
         return NORMAL;
+    }
+
+    public static boolean isDeviceExpiredOrSpoiled(Context context, String deviceName, MonitoringState.Snapshot state) {
+        if (context == null || deviceName == null) return false;
+
+        DatabaseHelper db = DatabaseHelper.getInstance(context);
+        List<GroceryItem> items = db.getItemsByDevice(deviceName);
+        if (items != null) {
+            for (GroceryItem item : items) {
+                if (DateParser.isExpired(item.getExpiryDate())) {
+                    return true;
+                }
+            }
+        }
+
+        String sensorDevice = Esp32Discovery.deviceForFridge(context, deviceName);
+        if (state != null && state.connected && sensorDevice != null && sensorDevice.equals(state.deviceId)) {
+            if (Sensor.TEMPERATURE.isAbnormal(state.temperature) || Sensor.TVOC.isAbnormal(state.tvoc)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -52,6 +52,7 @@ import com.journeyapps.barcodescanner.ScanOptions;
 import com.example.coen390.fridgefriends.R;
 import com.example.coen390.fridgefriends.MonitoringState;
 import com.example.coen390.fridgefriends.adapter.GroceryAdapter;
+import com.example.coen390.fridgefriends.controller.DatabaseHelper;
 import com.example.coen390.fridgefriends.model.DateParser;
 import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.model.ProductImageResolver;
@@ -106,6 +107,7 @@ public class GroceryListActivity extends AppCompatActivity implements GroceryAda
     private boolean isSelectionModeActive = false;
     private String selectedCategoryFilter = "All Types";
     private SharedPreferences prefs;
+    private DatabaseHelper mDatabaseHelper;
 
     private final ActivityResultLauncher<Intent> barcodeScannerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -146,6 +148,8 @@ public class GroceryListActivity extends AppCompatActivity implements GroceryAda
         setContentView(R.layout.activity_grocery_list);
 
         prefs = getSharedPreferences("GroceryPrefs", MODE_PRIVATE);
+        mDatabaseHelper = DatabaseHelper.getInstance(this);
+        mDatabaseHelper.syncFromSharedPreferences();
 
         rvGroceryList = findViewById(R.id.rvGroceryList);
         tabToBuy = findViewById(R.id.tabToBuy);
@@ -1056,6 +1060,9 @@ public class GroceryListActivity extends AppCompatActivity implements GroceryAda
             }
         }
         prefs.edit().putString("grocery_list", jsonArray.toString()).apply();
+        if (mDatabaseHelper != null) {
+            mDatabaseHelper.syncFromSharedPreferences();
+        }
     }
 
     private void loadItems() {

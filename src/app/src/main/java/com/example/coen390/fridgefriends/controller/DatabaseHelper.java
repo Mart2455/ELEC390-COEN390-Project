@@ -255,13 +255,51 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String jsonStr = prefs.getString("grocery_list", "[]");
             JSONArray array = new JSONArray(jsonStr);
 
-            List<GroceryItem> dbItems = getAllGroceryItems();
-            if (dbItems.isEmpty() && array.length() > 0) {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransaction();
+            try {
+                java.util.Set<String> prefNames = new java.util.HashSet<>();
                 for (int i = 0; i < array.length(); i++) {
                     JSONObject obj = array.getJSONObject(i);
                     GroceryItem item = GroceryItem.fromJSON(obj);
-                    insertGroceryItem(item);
+                    if (item.getName() == null || item.getName().trim().isEmpty()) continue;
+                    prefNames.add(item.getName());
+
+                    ContentValues values = new ContentValues();
+                    values.put(COLUMN_NAME, item.getName());
+                    values.put(COLUMN_IS_OWNED, item.isOwned() ? 1 : 0);
+                    values.put(COLUMN_EXPIRY_DATE, item.getExpiryDate() == null ? "" : item.getExpiryDate());
+                    values.put(COLUMN_IMAGE_URL, item.getImageUrl() == null ? "" : item.getImageUrl());
+                    values.put(COLUMN_CATEGORY, item.getCategory() == null ? "" : item.getCategory());
+                    values.put(COLUMN_QUANTITY, item.getQuantity());
+                    values.put(COLUMN_UNIT, item.getUnit() == null ? "pcs" : item.getUnit());
+                    values.put(COLUMN_MEMO, item.getMemo() == null ? "" : item.getMemo());
+                    values.put(COLUMN_DEVICE_ID, item.getDeviceId() == null ? "None" : item.getDeviceId());
+                    values.put(COLUMN_IS_STRIKED, item.isStriked() ? 1 : 0);
+
+                    int updated = 0;
+                    if (item.getId() > 0) {
+                        updated = db.update(TABLE_GROCERY_ITEMS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(item.getId())});
+                    }
+                    if (updated == 0) {
+                        updated = db.update(TABLE_GROCERY_ITEMS, values, COLUMN_NAME + " = ?", new String[]{item.getName()});
+                    }
+                    if (updated == 0) {
+                        long newId = db.insert(TABLE_GROCERY_ITEMS, null, values);
+                        if (newId > 0) item.setId(newId);
+                    }
                 }
+
+                List<GroceryItem> dbItems = getAllGroceryItems();
+                for (GroceryItem dbItem : dbItems) {
+                    if (!prefNames.contains(dbItem.getName())) {
+                        db.delete(TABLE_GROCERY_ITEMS, COLUMN_ID + " = ?", new String[]{String.valueOf(dbItem.getId())});
+                    }
+                }
+
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
             }
         } catch (Exception e) {
             Log.e(TAG, "Error syncing from SharedPreferences", e);

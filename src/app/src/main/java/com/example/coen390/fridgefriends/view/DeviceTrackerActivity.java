@@ -61,6 +61,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     private LinearLayout mLayoutStatGrid;
     private RecyclerView mRvTrackedItems;
     private TextView mTvNoTrackedItems;
+    private View mLayoutWarningBarTracker;
     private DatabaseHelper mDatabaseHelper;
     private TrackedItemsAdapter mTrackedItemsAdapter;
 
@@ -116,8 +117,16 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    private void updateWarningBar() {
+        if (mLayoutWarningBarTracker == null) return;
+        boolean hasExpiredOrSpoiled = com.example.coen390.fridgefriends.model.FoodStatus
+                .isDeviceExpiredOrSpoiled(this, mDeviceName, connection);
+        mLayoutWarningBarTracker.setVisibility(hasExpiredOrSpoiled ? View.VISIBLE : View.GONE);
+    }
+
     private void updateReadings(MonitoringState.Snapshot state) {
         connection = state;
+        updateWarningBar();
         String device = Esp32Discovery.deviceForFridge(this, mDeviceName);
         mFoodReadings = device != null && device.equals(state.deviceId) ? state : null;
         mFoodStatusHandler.removeCallbacks(mRefreshFoodStatus);
@@ -305,6 +314,8 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         if (ivSelectedIcon != null) ivSelectedIcon.setImageResource(mCurrentIconResId);
 
         // Setup Stat Grid Container
+        mLayoutWarningBarTracker = findViewById(R.id.layoutWarningBarTracker);
+        updateWarningBar();
         mLayoutStatGrid = findViewById(R.id.layoutStatGrid);
         setupStatGrid(trackMoisture, trackFreshness, trackFermentation);
 
@@ -447,6 +458,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
             if (mTvNoTrackedItems != null) mTvNoTrackedItems.setVisibility(View.GONE);
             if (mTrackedItemsAdapter != null) mTrackedItemsAdapter.notifyDataSetChanged();
         }
+        updateWarningBar();
     }
 
     private void fetchImageToView(String urlStr, ImageView imageView) {
@@ -517,11 +529,24 @@ public class DeviceTrackerActivity extends AppCompatActivity {
             holder.tvName.setText(item.getName());
             holder.tvQuantity.setText(item.getQuantity() + " " + (item.getUnit() == null ? "pcs" : item.getUnit()));
 
+            boolean isExpired = com.example.coen390.fridgefriends.model.DateParser.isExpired(item.getExpiryDate());
+            if (holder.vExpiredBarItem != null) {
+                holder.vExpiredBarItem.setVisibility(isExpired ? View.VISIBLE : View.GONE);
+            }
+
             if (item.getExpiryDate() != null && !item.getExpiryDate().trim().isEmpty() && !item.getExpiryDate().equalsIgnoreCase("no expiration")) {
-                holder.tvExpiry.setText(DateParser.formatDisplayDate(item.getExpiryDate()));
+                String formattedDate = DateParser.formatDisplayDate(item.getExpiryDate());
+                if (isExpired) {
+                    holder.tvExpiry.setText("EXPIRED (" + formattedDate + ")");
+                    holder.tvExpiry.setTextColor(Color.RED);
+                } else {
+                    holder.tvExpiry.setText(formattedDate);
+                    holder.tvExpiry.setTextColor(getColor(R.color.dark_green));
+                }
                 holder.tvExpiry.setVisibility(View.VISIBLE);
             } else {
                 holder.tvExpiry.setText("No expiry set");
+                holder.tvExpiry.setTextColor(getColor(R.color.dark_green));
                 holder.tvExpiry.setVisibility(View.VISIBLE);
             }
 
@@ -581,6 +606,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
         class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvName, tvQuantity, tvExpiry, tvEstimate, tvFoodStatus;
             ImageView imgPhoto;
+            View vExpiredBarItem;
 
             ViewHolder(View itemView) {
                 super(itemView);
@@ -590,6 +616,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
                 tvEstimate = itemView.findViewById(R.id.tvTrackedItemStorageEstimate);
                 tvFoodStatus = itemView.findViewById(R.id.tvTrackedItemFoodStatus);
                 imgPhoto = itemView.findViewById(R.id.imgTrackedItemPhoto);
+                vExpiredBarItem = itemView.findViewById(R.id.vExpiredBarItem);
             }
         }
     }
