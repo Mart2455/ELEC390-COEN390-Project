@@ -72,6 +72,7 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     private MonitoringState.Snapshot connection;
     private boolean historyActive;
     private boolean summaryPending;
+    private boolean summaryRerunRequested;
     private AlertDialog historyDialog;
     private final Runnable refreshHistory = new Runnable() {
         @Override public void run() {
@@ -129,8 +130,13 @@ public class DeviceTrackerActivity extends AppCompatActivity {
     }
 
     private void loadSensorSummaries() {
-        if (summaryPending || !historyActive) return;
+        if (!historyActive) return;
+        if (summaryPending) {
+            summaryRerunRequested = true;
+            return;
+        }
         summaryPending = true;
+        summaryRerunRequested = false;
         String device = Esp32Discovery.deviceForFridge(this, mDeviceName);
         SensorHistory history = SensorHistory.get(this);
         historyWorker.execute(() -> {
@@ -146,9 +152,10 @@ public class DeviceTrackerActivity extends AppCompatActivity {
             historyHandler.post(() -> {
                 summaryPending = false;
                 if (!historyActive) return;
-                if (!Objects.equals(device, Esp32Discovery.deviceForFridge(this, mDeviceName))) {
+                boolean deviceChanged = !Objects.equals(device, Esp32Discovery.deviceForFridge(this, mDeviceName));
+                if (summaryRerunRequested || deviceChanged) {
                     loadSensorSummaries();
-                    return;
+                    if (deviceChanged) return;
                 }
                 showSensorSummaries(device, summaries);
             });

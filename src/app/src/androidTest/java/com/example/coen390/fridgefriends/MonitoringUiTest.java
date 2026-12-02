@@ -31,6 +31,7 @@ import android.view.View;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.*;
@@ -272,7 +273,7 @@ public class MonitoringUiTest {
         try (ActivityScenario<DeviceTrackerActivity> scenario = openMoistureTracker()) {
             success(65.5, 120);
             onView(allOf(withId(R.id.sensorCard), hasDescendant(withText("Moisture"))))
-                    .perform(click());
+                    .perform(scrollTo(), click());
             onView(withText("Humidity history")).check(matches(isDisplayed()));
             onView(withText("Raw readings")).check(matches(isChecked()));
             onView(withText("1-minute rolling average")).check(matches(isChecked()));
