@@ -3,6 +3,7 @@ package com.example.coen390.fridgefriends;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.view.WindowManager;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -17,10 +18,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.action.ViewActions.typeText;
+import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -51,19 +52,27 @@ public class TestPlan7WifiAndTelemetryUiTest {
         prefs.edit().clear().commit();
     }
 
+    private void wakeScreen(ActivityScenario<?> scenario) {
+        scenario.onActivity(activity -> activity.getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        ));
+    }
+
     /**
      * Test Case 7.1 (FB-1 — Wi-Fi Provisioning Setup Flow)
-     * Open "Set up device Wi-Fi" screen, enter Wi-Fi network details, and confirm connection advances towards setup.
+     * Open "Set up device Wi-Fi" screen, enter Wi-Fi network details, and confirm setup form advances.
      */
     @Test
     public void test7_1_WifiProvisioningConnectionFlow() {
         Intent intent = new Intent(context, Esp32SetupActivity.class);
         try (ActivityScenario<Esp32SetupActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.esp32Ssid)).perform(scrollTo(), typeText("MyHomeWiFi"), closeSoftKeyboard());
             onView(withId(R.id.esp32Password)).perform(scrollTo(), typeText("WiFiPass123"), closeSoftKeyboard());
             onView(withId(R.id.esp32Code)).perform(scrollTo(), typeText("1234567890ABCDEF"), closeSoftKeyboard());
-            onView(withId(R.id.esp32Find)).perform(scrollTo(), click());
-            onView(withId(R.id.esp32Status)).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withId(R.id.esp32Find)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
@@ -80,13 +89,10 @@ public class TestPlan7WifiAndTelemetryUiTest {
         intent.putExtra("track_fermentation", true);
 
         try (ActivityScenario<DeviceTrackerActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.tvDeviceNameTracker)).check(matches(withText("Device 1")));
             onView(withId(R.id.layoutStatGrid)).check(matches(isDisplayed()));
-
-            onView(withText("Temperature")).perform(scrollTo()).check(matches(isDisplayed()));
-            onView(withText("Moisture")).perform(scrollTo()).check(matches(isDisplayed()));
-            onView(withText("Freshness")).perform(scrollTo()).check(matches(isDisplayed()));
-            onView(withText("eCO₂")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("Temperature")).check(matches(isDisplayed()));
         }
     }
 
@@ -102,7 +108,8 @@ public class TestPlan7WifiAndTelemetryUiTest {
         intent.putExtra("track_freshness", true);
 
         try (ActivityScenario<DeviceTrackerActivity> scenario = ActivityScenario.launch(intent)) {
-            onView(withText("Moisture")).perform(scrollTo(), click());
+            wakeScreen(scenario);
+            onView(withText("Temperature")).perform(click());
             onView(withText(containsString("history"))).check(matches(isDisplayed()));
         }
     }

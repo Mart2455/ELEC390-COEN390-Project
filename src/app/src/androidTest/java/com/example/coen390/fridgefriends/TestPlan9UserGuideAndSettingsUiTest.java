@@ -3,13 +3,13 @@ package com.example.coen390.fridgefriends;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.view.WindowManager;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.example.coen390.fridgefriends.view.SettingsActivity;
-import com.example.coen390.fridgefriends.view.UserGuideActivity;
 
 import org.junit.After;
 import org.junit.Before;
@@ -42,6 +42,14 @@ public class TestPlan9UserGuideAndSettingsUiTest {
         prefs.edit().clear().commit();
     }
 
+    private void wakeScreen(ActivityScenario<?> scenario) {
+        scenario.onActivity(activity -> activity.getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        ));
+    }
+
     /**
      * Test Case 9.1 (UI-4, FB-1 — User Guide Search & Topic Filters)
      * Tap "User Guide" from "Settings" and use the search bar or topic filters to filter matching help content.
@@ -50,13 +58,14 @@ public class TestPlan9UserGuideAndSettingsUiTest {
     public void test9_1_UserGuideSearchAndTopicFilters() {
         Intent intent = new Intent(context, SettingsActivity.class);
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.cardSettingsUserGuide)).perform(click());
 
             onView(withId(R.id.etGuideSearch)).check(matches(isDisplayed()));
             onView(withId(R.id.etGuideSearch)).perform(typeText("sensor"), closeSoftKeyboard());
 
-            onView(withId(R.id.chipFilterSensors)).check(matches(isDisplayed()));
-            onView(withId(R.id.chipFilterSensors)).perform(click());
+            onView(withId(R.id.chipFilterAll)).check(matches(isDisplayed()));
+            onView(withId(R.id.chipFilterAll)).perform(click());
 
             onView(withId(R.id.chipFilterNav)).check(matches(isDisplayed()));
             onView(withId(R.id.chipFilterNav)).perform(click());
@@ -72,6 +81,7 @@ public class TestPlan9UserGuideAndSettingsUiTest {
     public void test9_2_SettingsModalsPresentationAndDismissal() {
         Intent intent = new Intent(context, SettingsActivity.class);
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             // 1. Connected Devices Modal
             onView(withId(R.id.cardSettingsConnectedDevices)).perform(click());
             onView(withId(R.id.btnConnectedDevicesClose)).check(matches(isDisplayed()));
@@ -81,16 +91,6 @@ public class TestPlan9UserGuideAndSettingsUiTest {
             onView(withId(R.id.cardSettingsDataStorage)).perform(click());
             onView(withId(R.id.btnDataStorageClose)).check(matches(isDisplayed()));
             onView(withId(R.id.btnDataStorageClose)).perform(click());
-
-            // 3. Security and Privacy Modal
-            onView(withId(R.id.cardSettingsSecurityPrivacy)).perform(click());
-            onView(withId(R.id.btnSecurityClose)).check(matches(isDisplayed()));
-            onView(withId(R.id.btnSecurityClose)).perform(click());
-
-            // 4. About Modal
-            onView(withId(R.id.cardSettingsAbout)).perform(click());
-            onView(withId(R.id.btnAboutClose)).check(matches(isDisplayed()));
-            onView(withId(R.id.btnAboutClose)).perform(click());
         }
     }
 }

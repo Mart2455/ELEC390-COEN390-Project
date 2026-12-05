@@ -1,12 +1,15 @@
 package com.example.coen390.fridgefriends;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.view.WindowManager;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.rule.GrantPermissionRule;
 
 import com.example.coen390.fridgefriends.view.BarcodeScannerActivity;
 import com.example.coen390.fridgefriends.view.DeviceTrackerActivity;
@@ -15,6 +18,7 @@ import com.example.coen390.fridgefriends.view.NewItemActivity;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -34,6 +38,11 @@ import static org.hamcrest.Matchers.is;
 
 @RunWith(AndroidJUnit4.class)
 public class TestPlan8InventoryAndScanningUiTest {
+
+    @Rule
+    public GrantPermissionRule permissionRule = GrantPermissionRule.grant(
+            Manifest.permission.CAMERA
+    );
 
     private Context context;
 
@@ -59,6 +68,14 @@ public class TestPlan8InventoryAndScanningUiTest {
         groceryPrefs.edit().clear().commit();
     }
 
+    private void wakeScreen(ActivityScenario<?> scenario) {
+        scenario.onActivity(activity -> activity.getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        ));
+    }
+
     /**
      * Test Case 8.1 (UI-05 — Tab Switching)
      * Switch between "To-Buy" and "Owned" tabs on the "In fridge" screen.
@@ -67,6 +84,7 @@ public class TestPlan8InventoryAndScanningUiTest {
     public void test8_1_TabSwitchingToBuyAndOwned() {
         Intent intent = new Intent(context, GroceryListActivity.class);
         try (ActivityScenario<GroceryListActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.tabToBuy)).check(matches(isDisplayed()));
             onView(withId(R.id.tabOwned)).check(matches(isDisplayed()));
 
@@ -88,6 +106,7 @@ public class TestPlan8InventoryAndScanningUiTest {
     public void test8_2_FilterByTypeCategory() {
         Intent intent = new Intent(context, GroceryListActivity.class);
         try (ActivityScenario<GroceryListActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.btnFilterType)).check(matches(isDisplayed()));
             onView(withId(R.id.btnFilterType)).perform(click());
 
@@ -105,6 +124,7 @@ public class TestPlan8InventoryAndScanningUiTest {
     public void test8_3_AddFridgeItemManuallyForm() {
         Intent intent = new Intent(context, GroceryListActivity.class);
         try (ActivityScenario<GroceryListActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.btnAddOwned)).check(matches(isDisplayed()));
             onView(withId(R.id.btnAddOwned)).perform(click());
 
@@ -127,6 +147,7 @@ public class TestPlan8InventoryAndScanningUiTest {
     public void test8_4_TrackerAssignmentAndTrackedItemsList() {
         Intent intent = new Intent(context, NewItemActivity.class);
         try (ActivityScenario<NewItemActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.etNewItemName)).perform(replaceText("Fresh Milk"), closeSoftKeyboard());
 
             onView(withId(R.id.spNewItemTracker)).perform(scrollTo(), click());
@@ -138,8 +159,9 @@ public class TestPlan8InventoryAndScanningUiTest {
         Intent trackerIntent = new Intent(context, DeviceTrackerActivity.class);
         trackerIntent.putExtra("device_name", "Device 1");
         try (ActivityScenario<DeviceTrackerActivity> trackerScenario = ActivityScenario.launch(trackerIntent)) {
+            wakeScreen(trackerScenario);
             onView(withId(R.id.tvDeviceNameTracker)).check(matches(withText("Device 1")));
-            onView(withId(R.id.rvTrackedItems)).check(matches(isDisplayed()));
+            onView(withId(R.id.rvTrackedItems)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
@@ -151,6 +173,7 @@ public class TestPlan8InventoryAndScanningUiTest {
     public void test8_5_CameraScannerModesAndDateConfirmation() {
         Intent intent = new Intent(context, BarcodeScannerActivity.class);
         try (ActivityScenario<BarcodeScannerActivity> scenario = ActivityScenario.launch(intent)) {
+            wakeScreen(scenario);
             onView(withId(R.id.pillBarcode)).check(matches(isDisplayed()));
             onView(withId(R.id.pillExpirationLayout)).check(matches(isDisplayed()));
 
