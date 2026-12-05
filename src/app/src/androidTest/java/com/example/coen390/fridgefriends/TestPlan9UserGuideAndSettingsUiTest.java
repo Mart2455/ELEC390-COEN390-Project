@@ -23,7 +23,6 @@ import static androidx.test.espresso.action.ViewActions.typeText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
-import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 @RunWith(AndroidJUnit4.class)
 public class TestPlan9UserGuideAndSettingsUiTest {
@@ -51,7 +50,6 @@ public class TestPlan9UserGuideAndSettingsUiTest {
     public void test9_1_UserGuideSearchAndTopicFilters() {
         Intent intent = new Intent(context, SettingsActivity.class);
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
-            onView(withId(R.id.cardSettingsUserGuide)).check(matches(isDisplayed()));
             onView(withId(R.id.cardSettingsUserGuide)).perform(click());
 
             onView(withId(R.id.etGuideSearch)).check(matches(isDisplayed()));
@@ -75,25 +73,21 @@ public class TestPlan9UserGuideAndSettingsUiTest {
         Intent intent = new Intent(context, SettingsActivity.class);
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(intent)) {
             // 1. Connected Devices Modal
-            onView(withId(R.id.cardSettingsConnectedDevices)).check(matches(isDisplayed()));
             onView(withId(R.id.cardSettingsConnectedDevices)).perform(click());
             onView(withId(R.id.btnConnectedDevicesClose)).check(matches(isDisplayed()));
             onView(withId(R.id.btnConnectedDevicesClose)).perform(click());
 
             // 2. Data and Storage Modal
-            onView(withId(R.id.cardSettingsDataStorage)).check(matches(isDisplayed()));
             onView(withId(R.id.cardSettingsDataStorage)).perform(click());
             onView(withId(R.id.btnDataStorageClose)).check(matches(isDisplayed()));
             onView(withId(R.id.btnDataStorageClose)).perform(click());
 
             // 3. Security and Privacy Modal
-            onView(withId(R.id.cardSettingsSecurityPrivacy)).check(matches(isDisplayed()));
             onView(withId(R.id.cardSettingsSecurityPrivacy)).perform(click());
             onView(withId(R.id.btnSecurityClose)).check(matches(isDisplayed()));
             onView(withId(R.id.btnSecurityClose)).perform(click());
 
             // 4. About Modal
-            onView(withId(R.id.cardSettingsAbout)).check(matches(isDisplayed()));
             onView(withId(R.id.cardSettingsAbout)).perform(click());
             onView(withId(R.id.btnAboutClose)).check(matches(isDisplayed()));
             onView(withId(R.id.btnAboutClose)).perform(click());

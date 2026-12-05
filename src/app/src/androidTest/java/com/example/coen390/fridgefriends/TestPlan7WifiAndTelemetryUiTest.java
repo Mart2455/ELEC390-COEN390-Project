@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.action.ViewActions.typeText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -58,18 +59,11 @@ public class TestPlan7WifiAndTelemetryUiTest {
     public void test7_1_WifiProvisioningConnectionFlow() {
         Intent intent = new Intent(context, Esp32SetupActivity.class);
         try (ActivityScenario<Esp32SetupActivity> scenario = ActivityScenario.launch(intent)) {
-            onView(withId(R.id.esp32Ssid)).check(matches(isDisplayed()));
-            onView(withId(R.id.esp32Ssid)).perform(typeText("MyHomeWiFi"), closeSoftKeyboard());
-
-            onView(withId(R.id.esp32Password)).check(matches(isDisplayed()));
-            onView(withId(R.id.esp32Password)).perform(typeText("WiFiPass123"), closeSoftKeyboard());
-
-            onView(withId(R.id.esp32Code)).perform(typeText("1234567890ABCDEF"), closeSoftKeyboard());
-
-            onView(withId(R.id.esp32Find)).check(matches(isDisplayed()));
-            onView(withId(R.id.esp32Find)).perform(click());
-
-            onView(withId(R.id.esp32Status)).check(matches(isDisplayed()));
+            onView(withId(R.id.esp32Ssid)).perform(scrollTo(), typeText("MyHomeWiFi"), closeSoftKeyboard());
+            onView(withId(R.id.esp32Password)).perform(scrollTo(), typeText("WiFiPass123"), closeSoftKeyboard());
+            onView(withId(R.id.esp32Code)).perform(scrollTo(), typeText("1234567890ABCDEF"), closeSoftKeyboard());
+            onView(withId(R.id.esp32Find)).perform(scrollTo(), click());
+            onView(withId(R.id.esp32Status)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
@@ -89,10 +83,10 @@ public class TestPlan7WifiAndTelemetryUiTest {
             onView(withId(R.id.tvDeviceNameTracker)).check(matches(withText("Device 1")));
             onView(withId(R.id.layoutStatGrid)).check(matches(isDisplayed()));
 
-            onView(withText("Temperature")).check(matches(isDisplayed()));
-            onView(withText("Moisture")).check(matches(isDisplayed()));
-            onView(withText("Freshness")).check(matches(isDisplayed()));
-            onView(withText("eCO₂")).check(matches(isDisplayed()));
+            onView(withText("Temperature")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("Moisture")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("Freshness")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("eCO₂")).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
@@ -108,8 +102,7 @@ public class TestPlan7WifiAndTelemetryUiTest {
         intent.putExtra("track_freshness", true);
 
         try (ActivityScenario<DeviceTrackerActivity> scenario = ActivityScenario.launch(intent)) {
-            // Click on Moisture Card to open Humidity History Dialog
-            onView(withText("Moisture")).perform(click());
+            onView(withText("Moisture")).perform(scrollTo(), click());
             onView(withText(containsString("history"))).check(matches(isDisplayed()));
         }
     }

@@ -8,7 +8,6 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.example.coen390.fridgefriends.model.GroceryItem;
 import com.example.coen390.fridgefriends.view.BarcodeScannerActivity;
 import com.example.coen390.fridgefriends.view.DeviceTrackerActivity;
 import com.example.coen390.fridgefriends.view.GroceryListActivity;
@@ -24,7 +23,7 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.replaceText;
-import static androidx.test.espresso.action.ViewActions.typeText;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -114,9 +113,9 @@ public class TestPlan8InventoryAndScanningUiTest {
 
             onView(withId(R.id.etNewItemName)).check(matches(isDisplayed()));
             onView(withId(R.id.tvNewItemExpiry)).check(matches(isDisplayed()));
-            onView(withId(R.id.spNewItemType)).check(matches(isDisplayed()));
-            onView(withId(R.id.spNewItemTracker)).check(matches(isDisplayed()));
-            onView(withId(R.id.btnSaveToFridge)).check(matches(isDisplayed()));
+            onView(withId(R.id.spNewItemType)).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withId(R.id.spNewItemTracker)).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withId(R.id.btnSaveToFridge)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
@@ -130,10 +129,10 @@ public class TestPlan8InventoryAndScanningUiTest {
         try (ActivityScenario<NewItemActivity> scenario = ActivityScenario.launch(intent)) {
             onView(withId(R.id.etNewItemName)).perform(replaceText("Fresh Milk"), closeSoftKeyboard());
 
-            onView(withId(R.id.spNewItemTracker)).perform(click());
+            onView(withId(R.id.spNewItemTracker)).perform(scrollTo(), click());
             onData(allOf(instanceOf(String.class), is("Device 1"))).perform(click());
 
-            onView(withId(R.id.btnSaveToFridge)).perform(click());
+            onView(withId(R.id.btnSaveToFridge)).perform(scrollTo(), click());
         }
 
         Intent trackerIntent = new Intent(context, DeviceTrackerActivity.class);
