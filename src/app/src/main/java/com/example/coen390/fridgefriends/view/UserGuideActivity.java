@@ -171,7 +171,7 @@ public class UserGuideActivity extends AppCompatActivity {
                         "Background Service: SensorMonitoringService continuously samples hardware readings in the background.",
                         "Spoilage Risk Warnings: High VOC or gas readings trigger immediate notifications to alert you to spoiling items.",
                         "Temperature Warnings: Receive alerts if fridge temperature drifts out of safe ranges (e.g., door left cracked open).",
-                        "Expiration Notifications: Receive reminders for items reaching expiration within 24–48 hours."
+                        "Expiration Notifications: Receive reminders 7 days before an item expires and again the day before."
                 ),
                 "Ensure notification permissions are enabled under Settings -> Security & Privacy or System Settings to receive alerts."
         ));
